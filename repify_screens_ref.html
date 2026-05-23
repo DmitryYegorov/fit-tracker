@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Repify — UI Reference Screens</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0a0a0a;
+    font-family: 'DM Sans', sans-serif;
+    padding: 40px;
+    min-height: 100vh;
+  }
+
+  .page-header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .page-header h1 {
+    font-size: 28px;
+    font-weight: 500;
+    color: #fff;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+  .page-header p {
+    font-size: 13px;
+    color: #555;
+  }
+  .accent { color: #a78bfa; }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: #444;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin: 40px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 0.5px solid #1c1c1c;
+  }
+
+  .screens-row {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+
+  .screen-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .screen-label {
+    font-size: 11px;
+    color: #444;
+    text-align: center;
+  }
+
+  /* Phone frame */
+  .phone {
+    width: 195px;
+    border-radius: 36px;
+    border: 2px solid #2a2a2a;
+    background: #0f0f0f;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 0 1px #111, 0 32px 64px rgba(0,0,0,0.6);
+  }
+  .phone-bar {
+    height: 30px;
+    background: #0f0f0f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .notch {
+    width: 64px;
+    height: 13px;
+    background: #1a1a1a;
+    border-radius: 0 0 12px 12px;
+  }
+  .scr {
+    display: flex;
+    flex-direction: column;
+    background: #111;
+    overflow: hidden;
+  }
+
+  /* ── typography inside phone ── */
+  .htitle  { font-size: 14px; font-weight: 500; color: #fff; }
+  .hsub    { font-size: 9px;  color: #666; margin-top: 1px; }
+  .s-muted { font-size: 9px;  color: #666; }
+
+  /* ── layout helpers ── */
+  .hdr {
+    padding: 10px 13px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .hdr-row { display: flex; align-items: center; gap: 8px; }
+  .ico-btn {
+    width: 26px; height: 26px;
+    border-radius: 8px;
+    background: #1c1c1e;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .spacer { flex: 1; }
+
+  /* ── bottom nav ── */
+  .bnav {
+    height: 48px;
+    background: #0f0f0f;
+    border-top: 0.5px solid #222;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    flex-shrink: 0;
+  }
+  .ni { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1; }
+  .ni .icon { font-size: 17px; color: #444; }
+  .ni .icon.on { color: #a78bfa; }
+  .ni .lbl { font-size: 8px; color: #444; }
+  .ni .lbl.on { color: #a78bfa; }
+
+  /* ── cards / surfaces ── */
+  .card {
+    margin: 3px 12px;
+    background: #1c1c1e;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card-hdr {
+    padding: 7px 10px;
+    background: #222;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card-hdr.done   { background: #1a2a1a; }
+  .card-hdr.active { background: #2a1a5e; }
+  .card-hdr-name   { font-size: 11px; font-weight: 500; color: #fff; }
+  .card-hdr-name.done   { color: #4ade80; }
+  .card-hdr-name.active { color: #a78bfa; }
+  .card-hdr-meta   { font-size: 8px; color: #666; }
+  .card-hdr-meta.done   { color: #4ade80; }
+  .card-hdr-meta.active { color: #a78bfa; }
+
+  .ex-row {
+    padding: 5px 10px;
+    border-top: 0.5px solid #1a1a1a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ex-name  { font-size: 9px; color: #ccc; }
+  .ex-sets  { font-size: 8px; color: #a78bfa; }
+
+  /* ── stat row ── */
+  .stat-row { display: flex; gap: 6px; padding: 4px 12px 8px; }
+  .stat-card {
+    flex: 1;
+    background: #1c1c1e;
+    border-radius: 10px;
+    padding: 7px 8px;
+  }
+  .stat-val { font-size: 14px; font-weight: 500; color: #fff; }
+  .stat-lbl { font-size: 8px; color: #666; margin-top: 1px; }
+
+  /* ── buttons ── */
+  .btn-primary {
+    margin: 6px 12px 8px;
+    background: #7c3aed;
+    border-radius: 10px;
+    padding: 9px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: #fff;
+  }
+
+  /* ── section header inside screen ── */
+  .sec-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 12px;
+  }
+  .sec-hdr-title { font-size: 11px; font-weight: 500; color: #fff; }
+  .sec-hdr-link  { font-size: 9px; color: #a78bfa; }
+
+  /* ── chips ── */
+  .chips { display: flex; gap: 4px; padding: 0 12px 6px; overflow: hidden; }
+  .chip {
+    font-size: 8px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    border: 0.5px solid #2a2a2a;
+    color: #666;
+    white-space: nowrap;
+  }
+  .chip.on { border-color: #7c3aed; color: #a78bfa; background: #1e0a3c; }
+
+  /* ── badge ── */
+  .badge {
+    font-size: 7px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #2e1a5e;
+    color: #a78bfa;
+  }
+
+  /* ── period note ── */
+  .period-note {
+    margin: 0 12px 6px;
+    background: #1a1a0e;
+    border: 0.5px solid #2a2a18;
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+  .pn-lbl  { font-size: 7px; color: #888; margin-bottom: 2px; }
+  .pn-text { font-size: 8px; color: #f59e0b; line-height: 1.5; }
+
+  /* ── prog bar ── */
+  .prog-bar-bg   { height: 3px; background: #2a2a2a; border-radius: 2px; margin-top: 7px; }
+  .prog-bar-fill { height: 3px; background: #7c3aed; border-radius: 2px; width: 60%; }
+
+  /* ── workout active ── */
+  .timer-badge {
+    margin: 0 12px 6px;
+    background: #1c1c1e;
+    border-radius: 10px;
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .timer-val { font-size: 18px; font-weight: 500; color: #a78bfa; }
+  .timer-lbl { font-size: 8px; color: #666; }
+
+  .sets-grid {
+    display: grid;
+    grid-template-columns: 20px 1fr 1fr 26px;
+    gap: 4px;
+  }
+  .set-col-lbl { font-size: 8px; color: #555; text-align: center; }
+  .set-num     { font-size: 9px; color: #666; text-align: center; line-height: 24px; }
+  .set-val {
+    font-size: 10px;
+    background: #252525;
+    border-radius: 6px;
+    text-align: center;
+    padding: 4px 0;
+    color: #fff;
+  }
+  .set-val.done { background: #1a3a2a; color: #4ade80; }
+  .set-val.inp  { background: #2a1a5e; border: 1px solid #7c3aed; color: #a78bfa; }
+  .set-check {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    background: #252525;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #555;
+  }
+  .set-check.done { background: #1a3a2a; color: #4ade80; }
+  .set-check.inp  { background: #2a1a5e; border: 1px solid #7c3aed; color: #7c3aed; }
+
+  .rest-banner {
+    margin: 0 12px 6px;
+    background: #1a2a1a;
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* ── chart ── */
+  .chart-area {
+    margin: 0 12px 6px;
+    background: #1c1c1e;
+    border-radius: 12px;
+    padding: 10px;
+    height: 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── pr list ── */
+  .pr-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 0.5px solid #1c1c1c;
+  }
+
+  /* ── editor fields ── */
+  .ep-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 3px;
+  }
+  .ep-field { display: flex; flex-direction: column; gap: 2px; }
+  .ep-lbl   { font-size: 7px; color: #555; }
+  .ep-inp {
+    font-size: 9px;
+    background: #2a2a2a;
+    border-radius: 5px;
+    padding: 4px 0;
+    color: #fff;
+    text-align: center;
+  }
+  .ep-inp.hl { background: #2a1a5e; border: 0.5px solid #7c3aed; color: #a78bfa; }
+  .ep-prev      { font-size: 8px; color: #555; font-style: italic; margin-top: 2px; }
+  .ep-prev.warn { color: #f59e0b; }
+
+  /* ── note screen ── */
+  .note-ctx {
+    margin: 4px 12px;
+    background: #1c1c1e;
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .note-prev {
+    margin: 4px 12px;
+    background: #1a1a0e;
+    border: 0.5px solid #2a2a18;
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .np-row { display: flex; gap: 6px; margin-bottom: 3px; align-items: baseline; }
+  .np-week { font-size: 8px; color: #555; width: 36px; flex-shrink: 0; }
+  .np-text { font-size: 8px; color: #c9a84c; line-height: 1.4; }
+  .note-area {
+    margin: 4px 12px;
+    background: #1c1c1e;
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .na-cursor {
+    display: inline-block;
+    width: 1px; height: 10px;
+    background: #a78bfa;
+    margin-left: 1px;
+    vertical-align: middle;
+  }
+  .quick-tags { display: flex; gap: 4px; padding: 4px 12px; flex-wrap: wrap; }
+  .qtag {
+    font-size: 8px;
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: #1c1c1e;
+    border: 0.5px solid #2a2a2a;
+    color: #888;
+  }
+  .qtag.green  { border-color: #1a3a2a; color: #4ade80; background: #0d1f15; }
+  .qtag.red    { border-color: #3a1a1a; color: #f87171; background: #1f0d0d; }
+  .qtag.yellow { border-color: #3a3010; color: #f59e0b; background: #1a1a0e; }
+
+  /* ── exercise list ── */
+  .ex-item {
+    padding: 6px 12px;
+    border-bottom: 0.5px solid #1a1a1a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ei-add {
+    width: 20px; height: 20px;
+    border-radius: 5px;
+    background: #2e1a5e;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .ei-add.done { background: #1a3a2a; }
+
+  /* ── prog card (list) ── */
+  .prog-card {
+    margin: 3px 12px;
+    background: #1c1c1e;
+    border-radius: 12px;
+    padding: 10px 11px;
+    border-left: 2.5px solid #7c3aed;
+  }
+  .prog-card.archive { border-left-color: #333; opacity: 0.55; }
+  .pc-top  { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2px; }
+  .pc-name { font-size: 11px; font-weight: 500; color: #fff; }
+  .pc-meta { font-size: 8px; color: #666; margin-bottom: 5px; }
+  .pc-weeks { font-size: 8px; color: #555; }
+  .pc-weeks span { color: #a78bfa; }
+  .pc-days { display: flex; gap: 3px; }
+  .day-dot {
+    width: 20px; height: 20px;
+    border-radius: 5px;
+    background: #252525;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 7px; color: #666;
+  }
+  .day-dot.done   { background: #1a3a2a; color: #4ade80; }
+  .day-dot.active { background: #2e1a5e; color: #a78bfa; border: 1px solid #7c3aed; }
+
+  .add-dashed {
+    margin: 3px 12px;
+    border: 1px dashed #2a2a2a;
+    border-radius: 12px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  /* week info bar */
+  .week-info {
+    padding: 0 12px 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* field inputs for create program */
+  .field-lbl { font-size: 8px; color: #666; margin-bottom: 3px; padding: 0 12px; margin-top: 7px; }
+  .field-inp {
+    margin: 0 12px;
+    background: #1c1c1e;
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 10px;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .field-inp.active { border: 0.5px solid #7c3aed; }
+
+  /* period input */
+  .period-inp {
+    margin: 3px 12px;
+    background: #1a1a0e;
+    border: 0.5px solid #3a3010;
+    border-radius: 8px;
+    padding: 6px 9px;
+  }
+  .pi-lbl  { font-size: 7px; color: #888; margin-bottom: 3px; }
+  .pi-text {
+    font-size: 8px; color: #f59e0b;
+    background: #111;
+    border-radius: 4px;
+    padding: 4px 6px;
+    border: 0.5px solid #3a3010;
+    line-height: 1.4;
+  }
+
+  /* svg icon helper */
+  .svg-icon { display: inline-flex; align-items: center; justify-content: center; }
+</style>
+<!-- Tabler icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Repify <span class="accent">·</span> UI Reference</h1>
+  <p>Все экраны · тёмная тема · акцент #7c3aed · Flutter reference</p>
+</div>
+
+<!-- ════════════════════════════════════ -->
+<div class="section-title">Главная и дашборд</div>
+<div class="screens-row">
+
+  <!-- 1. Dashboard -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="phone-bar"><div class="notch"></div></div>
+      <div class="scr">
+        <div class="hdr">
+          <div>
+            <div style="font-size:10px;color:#888">Доброе утро 👋</div>
+            <div class="htitle">Алексей</div>
+          </div>
+          <div style="width:30px;height:30px;border-radius:50%;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:#e9d5ff">АЛ</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-card"><div class="stat-val">12</div><div class="stat-lbl">тренировок</div></div>
+          <div class="stat-card"><div class="stat-val">3</div><div class="stat-lbl">серия, дней</div></div>
+          <div class="stat-card"><div class="stat-val">8.4т</div><div class="stat-lbl">кг, объём</div></div>
+        </div>
+        <div class="sec-hdr"><span class="sec-hdr-title">Программа</span><span class="sec-hdr-link">Все →</span></div>
+        <div class="prog-card" style="margin-bottom:6px">
+          <div class="pc-top"><span class="pc-name">PPL · Intermediate</span><span class="badge">Идёт</span></div>
+          <div class="pc-meta">День 3 из 4 · Ноги</div>
+          <div class="prog-bar-bg"><div class="prog-bar-fill"></div></div>
+        </div>
+        <div class="btn-primary">Начать тренировку</div>
+        <div class="sec-hdr" style="margin-top:2px"><span class="sec-hdr-title">Последние</span><span class="sec-hdr-link">Все →</span></div>
+        <div style="padding:4px 12px">
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:0.5px solid #1c1c1c"><span style="font-size:10px;color:#fff">Жим лёжа</span><span style="font-size:9px;color:#a78bfa">100 кг × 5</span></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0"><span style="font-size:10px;color:#fff">Приседания</span><span style="font-size:9px;color:#a78bfa">120 кг × 4</span></div>
+        </div>
+        <div style="flex:1;min-height:8px"></div>
+        <div class="bnav">
+          <div class="ni"><i class="ti ti-home icon on"></i><span class="lbl on">Главная</span></div>
+          <div class="ni"><i class="ti ti-list-details icon"></i><span class="lbl">Программы</span></div>
+          <div class="ni"><i class="ti ti-chart-line icon"></i><span class="lbl">Прогресс</span></div>
+          <div class="ni"><i class="ti ti-user icon"></i><span class="lbl">Профиль</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Главная</div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════ -->
+<div class="section-title">Активная тренировка</div>
+<div class="screens-row">
+
+  <!-- 2. Active Workout -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="phone-bar"><div class="notch"></div></div>
+      <div class="scr">
+        <div class="hdr">
+          <div class="ico-btn"><i class="ti ti-chevron-left" style="font-size:13px;color:#888"></i></div>
+          <div style="margin-left:8px">
+            <div class="htitle" style="font-size:12px">Тренировка A</div>
+            <div class="hsub">Грудь · Трицепс</div>
+          </div>
+        </div>
+        <div class="timer-badge">
+          <div><div class="timer-lbl">Время</div><div class="timer-val">42:17</div></div>
+          <div style="text-align:right"><div class="timer-lbl">Объём</div><div style="font-size:14px;font-weight:500;color:#fff">3 240 кг</div></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><span class="card-hdr-name">Жим лёжа</span></div>
+          <div style="padding:8px 10px">
+            <div class="sets-grid" style="margin-bottom:5px">
+              <div class="set-col-lbl">сет</div>
+              <div class="set-col-lbl">кг</div>
+              <div class="set-col-lbl">повт</div>
+              <div></div>
+            </div>
+            <div class="sets-grid" style="margin-bottom:3px">
+              <div class="set-num">1</div>
+              <div class="set-val done">100</div>
+              <div class="set-val done">5</div>
+              <div class="set-check done"><i class="ti ti-check" style="font-size:10px"></i></div>
+            </div>
+            <div class="sets-grid" style="margin-bottom:3px">
+              <div class="set-num">2</div>
+              <div class="set-val done">100</div>
+              <div class="set-val done">5</div>
+              <div class="set-check done"><i class="ti ti-check" style="font-size:10px"></i></div>
+            </div>
+            <div class="sets-grid">
+              <div class="set-num" style="color:#a78bfa">3</div>
+              <div class="set-val inp">100</div>
+              <div class="set-val inp">5</div>
+              <div class="set-check inp"><i class="ti ti-check" style="font-size:10px"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="rest-banner">
+          <div><div style="font-size:9px;color:#4ade80">Отдых</div><div style="font-size:14px;font-weight:500;color:#4ade80">1:30</div></div>
+          <div style="font-size:9px;color:#4ade80">след: Жим гантелей →</div>
+        </div>
+        <div class="btn-primary" style="margin-top:0">Записать подход</div>
+        <div style="flex:1;min-height:6px"></div>
+        <div class="bnav">
+          <div class="ni"><i class="ti ti-home icon"></i><span class="lbl">Главная</span></div>
+          <div class="ni"><i class="ti ti-list-details icon on"></i><span class="lbl on">Тренировка</span></div>
+          <div class="ni"><i class="ti ti-chart-line icon"></i><span class="lbl">Прогресс</span></div>
+          <div class="ni"><i class="ti ti-user icon"></i><span class="lbl">Профиль</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Активная тренировка</div>
+  </div>
+
+  <!-- 3. Note screen -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="phone-bar"><div class="notch"></div></div>
+      <div class="scr">
+        <div class="hdr">
+          <div class="ico-btn"><i class="ti ti-x" style="font-size:13px;color:#888"></i></div>
+          <div style="flex:1;margin-left:8px"><div class="htitle" style="font-size:12px">Заметка</div></div>
+          <div style="font-size:10px;color:#a78bfa">Сохранить</div>
+        </div>
+        <div class="note-ctx">
+          <div style="font-size:11px;font-weight:500;color:#fff;margin-bottom:2px">Жим вверх в тренажере</div>
+          <div style="font-size:8px;color:#666">Неделя 7 · сегодня · 3 × 12 @ 15 кг</div>
+        </div>
+        <div class="note-prev">
+          <div class="pn-lbl">Прошлые заметки</div>
+          <div class="np-row"><span class="np-week">Нед 6</span><span class="np-text">12 отказ — тяжеловато, вес не менять</span></div>
+          <div class="np-row"><span class="np-week">Нед 5</span><span class="np-text">Всё норм, попробовать 17.5 кг</span></div>
+        </div>
+        <div class="note-area">
+          <div style="font-size:7px;color:#666;margin-bottom:4px">Сегодня</div>
+          <div style="font-size:9px;color:#fff;line-height:1.5">Пошло легче, на след неделе брать 17.5<span class="na-cursor"></span></div>
+        </div>
+        <div style="padding:5px 12px 3px;font-size:8px;color:#555">Быстрые теги</div>
+        <div class="quick-tags">
+          <div class="qtag green">Легко</div>
+          <div class="qtag green">+ вес</div>
+          <div class="qtag yellow">Норм</div>
+          <div class="qtag red">Тяжело</div>
+          <div class="qtag red">Отказ</div>
+          <div class="qtag red">Болит</div>
+        </div>
+        <div style="flex:1;min-height:6px"></div>
+        <div class="bnav">
+          <div class="ni"><i class="ti ti-home icon"></i><span class="lbl">Главная</span></div>
+          <div class="ni"><i class="ti ti-list-details icon on"></i><span class="lbl on">Тренировка</span></div>
+          <div class="ni"><i class="ti ti-chart-line icon"></i><span class="lbl">Прогресс</span></div>
+          <div class="ni"><i class="ti ti-user icon"></i><span class="lbl">Профиль</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Заметка к упражнению</div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════ -->
+<div class="section-title">Программы</div>
+<div class="screens-row">
+
+  <!-- 4. Programs list -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="phone-bar"><div class="notch"></div></div>
+      <div class="scr">
+        <div class="hdr">
+          <div><div class="htitle">Программы</div><div class="hsub">1 активная</div></div>
+          <div class="ico-btn"><i class="ti ti-plus" style="font-size:13px;color:#a78bfa"></i></div>
+        </div>
+        <div style="padding:0 12px 4px;font-size:8px;color:#555;text-transform:uppercase;letter-spacing:0.04em;margin-top:2px">Активная</div>
+        <div class="prog-card">
+          <div class="pc-top"><span class="pc-name">PPL · Intermediate</span><span class="badge">Идёт</span></div>
+          <div class="pc-meta">4 дня · повторяющийся цикл</div>
+          <div class="pc-weeks">Неделя <span>7</span> · подходов: <span>3–4</span></div>
+        </div>
+        <div style="height:8px"></div>
+        <div style="padding:0 12px 4px;font-size:8px;color:#555;text-transform:uppercase;letter-spacing:0.04em">Архив</div>
+        <div class="prog-card archive">
+          <div class="pc-top"><span class="pc-name">Фулл боди · Начало</span><span class="badge" style="background:#1c1c1c;color:#555">Завершена</span></div>
+          <div class="pc-meta">3 дня · 12 недель · апр 2025</div>
+        </div>
+        <div style="height:6px"></div>
+        <div class="add-dashed"><i class="ti ti-plus" style="font-size:13px;color:#555"></i><span style="font-size:8px;color:#555">Новая программа</span></div>
+        <div style="flex:1;min-height:6px"></div>
+        <div class="bnav">
+          <div class="ni"><i class="ti ti-home icon"></i><span class="lbl">Главная</span></div>
+          <div class="ni"><i class="ti ti-list-details icon on"></i><span class="lbl on">Программы</span></div>
+          <div class="ni"><i class="ti ti-chart-line icon"></i><span class="lbl">Прогресс</span></div>
+          <div class="ni"><i class="ti ti-user icon"></i><span class="lbl">Профиль</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Список программ</div>
+  </div>
+
+  <!-- 5. Program days -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="phone-bar"><div class="notch"></div></div>
+      <div class="scr">
+        <div class="hdr hdr-row">
+          <div class="ico-btn"><i class="ti ti-chevron-left" style="font-size:13px;color:#888"></i></div>
+          <div style="flex:1;margin-left:8px"><div class="htitle" style="font-size:11px">PPL · Intermediate</div></div>
+          <div class="ico-btn"><i class="ti ti-edit" style="font-size:13px;color:#a78bfa"></i></div>
+        </div>
+        <div class="week-info">
+          <span style="font-size:8px;color:#555">Текущая неделя</span>
+          <span style="font-size:9px;font-weight:500;color:#888">Неделя 7</span>
+        </div>
+        <div class="period-note">
+          <div class="pn-lbl">📋 Мои заметки о периодизации</div>
+          <div class="pn-text">1–4 нед: 3 подхода · 5–8 нед: 3–4 подхода · 9–12 нед: 4 подхода</div>
+        </div>
+        <div style="height:2px"></div>
+        <div class="card"><div class="card-hdr done"><span class="card-hdr-name done">День 1 · Грудь / Трицепс</span><span class="card-hdr-meta done">✓ выполнен</span></div></div>
+        <div style="height:2px"></div>
+        <div class="card"><div class="card-hdr done"><span class="card-hdr-name done">День 2 · Спина / Бицепс</span><span class="card-hdr-meta done">✓ выполнен</span></div></div>
+        <div style="height:2px"></div>
+        <div class="card">
+          <div class="card-hdr active"><span class="card-hdr-name active">День 3 · Ноги / Плечи</span><span class="card-hdr-meta active">→ сегодня</span></div>
+          <div class="ex-row"><span class="ex-name">Разгибания голени сидя</span><span class="ex-sets">3–4 × 8–12</span></div>
+          <div class="ex-row"><span class="ex-name">Жим вверх в тренажере</span><span class="ex-sets">3–4 × 8–12</span></div>
+          <div class="ex-row"><span class="ex-name">Махи с гантелями боковые</span><span class="ex-sets">3–4 × 8–12</span></div>
+        </div>
+        <div style="height:2px"></div>
+        <div class="card"><div class="card-hdr"><span class="card-hdr-name">День 4 · Тяги / Бицепс</span><span class="card-hdr-meta">5 упр</span></div></div>
+        <div style="flex:1;min-height:4px"></div>
+        <div class="btn-primary">Начать день 3</div>
+        <div class="bnav">
+          <div class="ni"><i class="ti ti-home icon"></i><span class="lbl">Главная</span></div>
+          <div class="ni"><i class="ti ti-list-details icon on"></i><span class="lbl on">Программы</span></div>
+          <div class="ni"><i class="ti ti-chart-line icon"></i><span class="lbl">Прогресс</span></div>
+          <div class="ni"><i class="ti ti-user icon"></i><span class="lbl">Профиль</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Дни программы</div>
+  </div>
+
+  <!-- 6. Day editor -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="phone-bar"><div class="notch"></div></div>
+      <div class="scr">
+        <div class="hdr hdr-row">
+          <div class="ico-btn"><i class="ti ti-chevron-left" style="font-size:13px;color:#888"></i></div>
+          <div style="flex:1;margin-left:8px"><div class="htitle" style="font-size:11px">День 3 · редактор</div><div class="hsub">Ноги / Плечи</div></div>
+          <div class="ico-btn"><i class="ti ti-plus" style="font-size:13px;color:#a78bfa"></i></div>
+        </div>
+        <div class="period-inp">
+          <div class="pi-lbl">📋 Мои заметки</div>
+          <div class="pi-text">5–8 нед: 3–4 подхода. 9–12 нед: 4 подхода</div>
+        </div>
+        <div style="height:2px"></div>
+        <div class="card">
+          <div class="card-hdr"><span class="card-hdr-name">Разгибания голени сидя</span><i class="ti ti-grip-vertical" style="font-size:12px;color:#444"></i></div>
+          <div style="padding:6px 10px">
+            <div class="ep-grid">
+              <div class="ep-field"><span class="ep-lbl">Подходы</span><div class="ep-inp hl">3–4</div></div>
+              <div class="ep-field"><span class="ep-lbl">Повт мин</span><div class="ep-inp hl">8</div></div>
+              <div class="ep-field"><span class="ep-lbl">Повт макс</span><div class="ep-inp hl">12</div></div>
+              <div class="ep-field"><span class="ep-lbl">Цел. вес</span><div class="ep-inp">45</div></div>
+            </div>
+            <div class="ep-prev">↩ прошлый раз: 3 × 12 @ 45 кг</div>
+          </div>
+        </div>
+        <div style="height:2px"></div>
+        <div class="card">
+          <div class="card-hdr"><span class="card-hdr-name">Жим вверх в тренажере</span><i class="ti ti-grip-vertical" style="font-size:12px;color:#444"></i></div>
+          <div style="padding:6px 10px">
+            <div class="ep-grid">
+              <div class="ep-field"><span class="ep-lbl">Подходы</span><div class="ep-inp hl">3–4</div></div>
+              <div class="ep-field"><span class="ep-lbl">Повт мин</span><div class="ep-inp hl">8</div></div>
+              <div class="ep-field"><span class="ep-lbl">Повт макс</span><div class="ep-inp hl">12</div></div>
+              <div class="ep-field"><span class="ep-lbl">Цел. вес</span><div class="ep-inp">15</div></div>
+            </div>
+            <div class="ep-prev warn">⚠ прошлый раз: отказ @ 15 кг</div>
+          </div>
+        </div>
+        <div style="height:2px"></div>
+        <div class="add-dashed"><i class="ti ti-plus" style="font-size:12px;color:#555"></i><span style="font-size:8px;color:#555">Добавить упражнение</span></div>
+        <div style="flex:1;min-height:4px"></div>
+        <div class="bnav">
+          <div class="ni"><i class="ti ti-home icon"></i><span class="lbl">Главная</span></div>
+          <div class="ni"><i class="ti ti-list-details icon on"></i><span class="lbl on">Программы</span></div>
+          <div class="ni"><i class="ti ti-chart-line icon"></i><span class="lbl">Прогресс</span></div>
+          <div class="ni"><i class="ti ti-user icon"></i><span class="lbl">Профиль</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Редактор дня</div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════ -->
+<div class="section-title">Создание программы</div>
+<div class="screens-row">
+
+  <!-- 7. Create program -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="phone-bar"><div class="notch"></div></div>
+      <div class="scr">
+        <div class="hdr">
+          <div class="ico-btn"><i class="ti ti-x" style="font-size:13px;color:#888"></i></div>
+          <div style="flex:1;margin-left:8px"><div class="htitle" style="font-size:12px">Новая программа</div></div>
+          <div style="font-size:10px;color:#a78bfa">Сохранить</div>
+        </div>
+        <div class="field-lbl">Название</div>
+        <div class="field-inp active"><span style="font-size:10px;color:#fff">PPL · Intermediate</span></div>
+        <div class="field-lbl">Мои заметки о периодизации</div>
+        <div class="field-inp" style="min-height:40px;align-items:flex-start"><span style="font-size:9px;color:#c9a84c;line-height:1.6">1–4 нед: 3 подхода&#10;5–8 нед: 3–4 подхода&#10;9–12 нед: 4 подхода</span></div>
+        <div style="height:6px"></div>
+        <div style="padding:0 12px 4px;font-size:8px;color:#555;text-transform:uppercase;letter-spacing:0.04em">Дни тренировок</div>
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-hdr-name">День 1 · Грудь / Трицепс</span>
+            <div style="display:flex;gap:5px"><i class="ti ti-edit" style="font-size:11px;color:#a78bfa"></i><i class="ti ti-grip-vertical" style="font-size:11px;color:#444"></i></div>
+          </div>
+          <div class="ex-row"><span class="ex-name">Жим на наклонной 30–45°</span><span class="ex-sets">3 × 8–12</span></div>
+          <div class="ex-row"><span class="ex-name">Бабочка в тренажере</span><span class="ex-sets">3 × 8–12</span></div>
+          <div class="ex-row"><span class="ex-name" style="color:#555">+ 3 упражнения</span><span class="ex-sets" style="color:#444">···</span></div>
+        </div>
+        <div style="height:2px"></div>
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-hdr-name">День 2 · Спина / Бицепс</span>
+            <div style="display:flex;gap:5px"><i class="ti ti-edit" style="font-size:11px;color:#a78bfa"></i><i class="ti ti-grip-vertical" style="font-size:11px;color:#444"></i></div>
+          </div>
+          <div class="ex-row"><span class="ex-name" style="color:#555">5 упражнений</span></div>
+        </div>
+        <div style="height:2px"></div>
+        <div class="add-dashed"><i class="ti ti-plus" style="font-size:12px;color:#555"></i><span style="font-size:8px;color:#555">Добавить день</span></div>
+        <div style="flex:1;min-height:6px"></div>
+        <div class="bnav">
+          <div class="ni"><i class="ti ti-home icon"></i><span class="lbl">Главная</span></div>
+          <div class="ni"><i class="ti ti-list-details icon on"></i><span class="lbl on">Программы</span></div>
+          <div class="ni"><i class="ti ti-chart-line icon"></i><span class="lbl">Прогресс</span></div>
+          <div class="ni"><i class="ti ti-user icon"></i><span class="lbl">Профиль</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Создание программы</div>
+  </div>
+
+  <!-- 8. Add exercises -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="phone-bar"><div class="notch"></div></div>
+      <div class="scr">
+        <div class="hdr hdr-row">
+          <div class="ico-btn"><i class="ti ti-chevron-left" style="font-size:13px;color:#888"></i></div>
+          <div style="flex:1;margin-left:8px"><div class="htitle" style="font-size:11px">День 1 · редактор</div><div class="hsub">Грудь / Трицепс</div></div>
+          <div style="font-size:10px;color:#a78bfa">Готово</div>
+        </div>
+        <div style="margin:4px 12px;background:#1c1c1e;border-radius:8px;padding:6px 9px;display:flex;align-items:center;gap:6px">
+          <i class="ti ti-search" style="font-size:13px;color:#555"></i>
+          <span style="font-size:9px;color:#444">Найти упражнение...</span>
+        </div>
+        <div class="chips">
+          <div class="chip on">Все</div>
+          <div class="chip">Грудь</div>
+          <div class="chip">Спина</div>
+          <div class="chip">Ноги</div>
+          <div class="chip">Плечи</div>
+        </div>
+        <div class="ex-item">
+          <div><div style="font-size:9px;color:#ccc">Жим на наклонной 30–45°</div><div style="font-size:7px;color:#555">Грудь · Передняя дельта</div></div>
+          <div class="ei-add done"><i class="ti ti-check" style="font-size:10px;color:#4ade80"></i></div>
+        </div>
+        <div class="ex-item">
+          <div><div style="font-size:9px;color:#ccc">Бабочка в тренажере</div><div style="font-size:7px;color:#555">Грудь</div></div>
+          <div class="ei-add done"><i class="ti ti-check" style="font-size:10px;color:#4ade80"></i></div>
+        </div>
+        <div class="ex-item">
+          <div><div style="font-size:9px;color:#ccc">Разгибание трицепса на блоке</div><div style="font-size:7px;color:#555">Трицепс</div></div>
+          <div class="ei-add"><i class="ti ti-plus" style="font-size:10px;color:#a78bfa"></i></div>
+        </div>
+        <div class="ex-item">
+          <div><div style="font-size:9px;color:#ccc">Жим вверх в тренажере сидя</div><div style="font-size:7px;color:#555">Трицепс · Плечи</div></div>
+          <div class="ei-add"><i class="ti ti-plus" style="font-size:10px;color:#a78bfa"></i></div>
+        </div>
+        <div class="ex-item">
+          <div><div style="font-size:9px;color:#ccc">Кроссовер на грудь</div><div style="font-size:7px;color:#555">Грудь</div></div>
+          <div class="ei-add"><i class="ti ti-plus" style="font-size:10px;color:#a78bfa"></i></div>
+        </div>
+        <div style="margin:5px 12px;border:1px dashed #2a2a2a;border-radius:8px;padding:6px;display:flex;align-items:center;justify-content:center;gap:4px">
+          <i class="ti ti-pencil" style="font-size:11px;color:#555"></i>
+          <span style="font-size:8px;color:#555">Создать своё упражнение</span>
+        </div>
+        <div style="flex:1;min-height:6px"></div>
+        <div class="bnav">
+          <div class="ni"><i class="ti ti-home icon"></i><span class="lbl">Главная</span></div>
+          <div class="ni"><i class="ti ti-list-details icon on"></i><span class="lbl on">Программы</span></div>
+          <div class="ni"><i class="ti ti-chart-line icon"></i><span class="lbl">Прогресс</span></div>
+          <div class="ni"><i class="ti ti-user icon"></i><span class="lbl">Профиль</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Добавление упражнений</div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════ -->
+<div class="section-title">Библиотека упражнений и прогресс</div>
+<div class="screens-row">
+
+  <!-- 9. Exercise library -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="phone-bar"><div class="notch"></div></div>
+      <div class="scr">
+        <div class="hdr"><div class="htitle">Упражнения</div></div>
+        <div style="margin:0 12px 5px;background:#1c1c1e;border-radius:8px;padding:6px 9px;display:flex;align-items:center;gap:6px">
+          <i class="ti ti-search" style="font-size:13px;color:#555"></i>
+          <span style="font-size:9px;color:#444">Поиск упражнения...</span>
+        </div>
+        <div class="chips">
+          <div class="chip on">Все</div>
+          <div class="chip">Грудь</div>
+          <div class="chip">Спина</div>
+          <div class="chip">Ноги</div>
+          <div class="chip">Плечи</div>
+        </div>
+        <div class="ex-item"><div><div style="font-size:10px;color:#ccc">Жим лёжа</div><div style="font-size:8px;color:#555">Грудь · Трицепс</div></div><div style="font-size:9px;color:#a78bfa">100 кг</div></div>
+        <div class="ex-item"><div><div style="font-size:10px;color:#ccc">Приседания</div><div style="font-size:8px;color:#555">Квадрицепс · Ягодичные</div></div><div style="font-size:9px;color:#a78bfa">120 кг</div></div>
+        <div class="ex-item"><div><div style="font-size:10px;color:#ccc">Становая тяга</div><div style="font-size:8px;color:#555">Спина · Бицепс бедра</div></div><div style="font-size:9px;color:#a78bfa">140 кг</div></div>
+        <div class="ex-item"><div><div style="font-size:10px;color:#ccc">Тяга верх. блока</div><div style="font-size:8px;color:#555">Широчайшие · Бицепс</div></div><div style="font-size:9px;color:#a78bfa">75 кг</div></div>
+        <div class="ex-item"><div><div style="font-size:10px;color:#ccc">Жим гантелей сидя</div><div style="font-size:8px;color:#555">Плечи · Трицепс</div></div><div style="font-size:9px;color:#a78bfa">32 кг</div></div>
+        <div style="flex:1;min-height:6px"></div>
+        <div class="bnav">
+          <div class="ni"><i class="ti ti-home icon"></i><span class="lbl">Главная</span></div>
+          <div class="ni"><i class="ti ti-list-details icon on"></i><span class="lbl on">Программы</span></div>
+          <div class="ni"><i class="ti ti-chart-line icon"></i><span class="lbl">Прогресс</span></div>
+          <div class="ni"><i class="ti ti-user icon"></i><span class="lbl">Профиль</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Библиотека упражнений</div>
+  </div>
+
+  <!-- 10. Progress -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="phone-bar"><div class="notch"></div></div>
+      <div class="scr">
+        <div class="hdr"><div class="htitle">Прогресс</div></div>
+        <div style="display:flex;gap:4px;padding:0 12px 8px">
+          <div style="flex:1;text-align:center;font-size:9px;padding:4px 0;border-radius:6px;color:#666">1 нед</div>
+          <div style="flex:1;text-align:center;font-size:9px;padding:4px 0;border-radius:6px;background:#2e1a5e;color:#a78bfa">1 мес</div>
+          <div style="flex:1;text-align:center;font-size:9px;padding:4px 0;border-radius:6px;color:#666">3 мес</div>
+          <div style="flex:1;text-align:center;font-size:9px;padding:4px 0;border-radius:6px;color:#666">Год</div>
+        </div>
+        <div class="chart-area">
+          <svg width="100%" height="100%" viewBox="0 0 130 60" preserveAspectRatio="none">
+            <polyline points="0,50 20,42 35,38 50,30 65,28 80,18 100,15 130,10" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="0,50 20,42 35,38 50,30 65,28 80,18 100,15 130,10 130,60 0,60" fill="#7c3aed" opacity="0.12"/>
+            <circle cx="130" cy="10" r="3" fill="#a78bfa"/>
+          </svg>
+          <div style="position:absolute;top:6px;right:8px;font-size:8px;color:#a78bfa">+18 кг за месяц</div>
+          <div style="position:absolute;bottom:5px;left:8px;font-size:7px;color:#555">1 мая</div>
+          <div style="position:absolute;bottom:5px;right:8px;font-size:7px;color:#555">Сегодня</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-card"><div class="stat-val" style="color:#a78bfa">14</div><div class="stat-lbl">тренировок</div></div>
+          <div class="stat-card"><div class="stat-val" style="color:#a78bfa">42т</div><div class="stat-lbl">кг объём</div></div>
+        </div>
+        <div class="sec-hdr"><span class="sec-hdr-title">Личные рекорды</span></div>
+        <div style="padding:0 12px">
+          <div class="pr-item"><div><div style="font-size:10px;color:#fff">Жим лёжа</div><div style="font-size:8px;color:#555">3 мая 2025</div></div><div style="font-size:11px;font-weight:500;color:#a78bfa">100 кг</div></div>
+          <div class="pr-item"><div><div style="font-size:10px;color:#fff">Приседания</div><div style="font-size:8px;color:#555">28 апр 2025</div></div><div style="font-size:11px;font-weight:500;color:#a78bfa">120 кг</div></div>
+          <div class="pr-item"><div><div style="font-size:10px;color:#fff">Становая тяга</div><div style="font-size:8px;color:#555">20 апр 2025</div></div><div style="font-size:11px;font-weight:500;color:#a78bfa">140 кг</div></div>
+        </div>
+        <div style="flex:1;min-height:4px"></div>
+        <div class="bnav">
+          <div class="ni"><i class="ti ti-home icon"></i><span class="lbl">Главная</span></div>
+          <div class="ni"><i class="ti ti-list-details icon"></i><span class="lbl">Программы</span></div>
+          <div class="ni"><i class="ti ti-chart-line icon on"></i><span class="lbl on">Прогресс</span></div>
+          <div class="ni"><i class="ti ti-user icon"></i><span class="lbl">Профиль</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">Прогресс</div>
+  </div>
+
+</div>
+
+<!-- footer -->
+<div style="text-align:center;margin-top:40px;padding-bottom:40px;font-size:11px;color:#333">
+  Repify · UI Reference v1 · 10 экранов · тёмная тема · акцент #7c3aed · DM Sans
+</div>
+
+</body>
+</html>
