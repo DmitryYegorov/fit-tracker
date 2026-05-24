@@ -8,20 +8,34 @@ import (
 )
 
 type Config struct {
-	Env  string `yaml:"env" default:"development"`
-	Port string `yml:"port"`
+	Env  string    `yaml:"env"`
+	Port string    `yaml:"port"`
+	DB   *DBConfig `yaml:"db"`
+}
+
+type DBConfig struct {
+	Name     string `yaml:"db_name"`
+	User     string `yaml:"db_user"`
+	Password string `yaml:"db_password"`
+	Port     string `yaml:"db_port"`
 }
 
 func NewConfig() (*Config, error) {
-	var cfg *Config
+	cfg := &Config{}
 
-	data, err := os.ReadFile("./local.yml")
+	data, err := os.ReadFile("./config/local.yml")
 	if err != nil {
-		return nil, fmt.Errorf("Cannot read config data from yaml: %w", err)
+		return nil, fmt.Errorf("read config file: %w", err)
 	}
-	err = yaml.Unmarshal(data, &cfg)
+
+	err = yaml.Unmarshal(data, cfg)
 	if err != nil {
-		return nil, fmt.Errorf("Error during parsing config yaml file: %w", err)
+		return nil, fmt.Errorf("parse config yaml: %w", err)
+	}
+
+	// Задаем значение по умолчанию, если оно не было прочитано
+	if cfg.Env == "" {
+		cfg.Env = "development"
 	}
 
 	return cfg, nil

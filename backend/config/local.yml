@@ -1,2 +1,8 @@
-port: "5000"
+port: "5001"
 env: "development"
+
+db:
+  db_name: "fit-tracker"
+  db_user: "postgres"
+  db_password: "postgres"
+  db_port: "5432"
