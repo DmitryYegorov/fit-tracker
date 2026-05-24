@@ -19,6 +19,11 @@ type RegisterResponse struct {
 	Email string `json:"email"`
 }
 
+type LoginUserRequest struct {
+	Email    string `json:"email" binding:"required,email"`
+	Password string `json:"password" binding:"required"`
+}
+
 type Handler struct {
 	service *authService
 }
@@ -29,6 +34,7 @@ func NewHandler(svc *authService) *Handler {
 
 func (h *Handler) Register(r *gin.RouterGroup) {
 	r.POST("/register", h.RegisterUser)
+	r.POST("/login", h.LoginUser)
 }
 
 func (h *Handler) RegisterUser(ctx *gin.Context) {
@@ -60,4 +66,34 @@ func (h *Handler) RegisterUser(ctx *gin.Context) {
 		Email: user.Email,
 	})
 
+}
+
+func (h *Handler) LoginUser(ctx *gin.Context) {
+	var req LoginUserRequest
+
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	user, err := h.service.LoginUser(ctx.Request.Context(), LoginUserInput{
+		Email:    req.Email,
+		Password: req.Password,
+	})
+	if err != nil {
+		var authErr *AuthError
+		if errors.As(err, &authErr) {
+			ctx.JSON(authErr.StatusCode, gin.H{"error": authErr.Message})
+		} else {
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		}
+		return
+	}
+
+	ctx.JSON(http.StatusOK, LoginUserOutput{
+		ID:    user.ID,
+		Name:  user.Name,
+		Email: user.Email,
+		Token: user.Token,
+	})
 }

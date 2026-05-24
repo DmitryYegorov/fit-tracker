@@ -5,8 +5,10 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	jwt "github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -35,6 +37,7 @@ type LoginUserOutput struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Email string `json:"email"`
+	Token string `json:"token"`
 }
 
 // NewAuthService creates a new instance of authService
@@ -89,10 +92,17 @@ func (s *authService) LoginUser(ctx context.Context, in LoginUserInput) (*LoginU
 		return nil, Unauthorized("invalid credentials")
 	}
 
+	token, err := createJwtToken(user.ID)
+	if err != nil {
+		slog.ErrorContext(ctx, "failed to create JWT token", "err", err)
+		return nil, InternalServerError("failed to create token")
+	}
+
 	return &LoginUserOutput{
 		ID:    user.ID,
 		Name:  user.Name,
 		Email: user.Email,
+		Token: token,
 	}, nil
 }
 
@@ -131,4 +141,31 @@ func respondError(c *gin.Context, status int, message, details string) {
 		Error:   message,
 		Details: details,
 	})
+}
+
+func createJwtToken(userID string) (string, error) {
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"user_id": userID,
+		"exp":     time.Now().Add(time.Hour * 72).Unix(),
+	}).SignedString([]byte("your-secret-key"))
+}
+
+func verifyJwtToken(tokenStr string) (string, error) {
+	token, err := jwt.Parse(tokenStr, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, errors.New("unexpected signing method")
+		}
+		return []byte("your-secret-key"), nil
+	})
+	if err != nil || !token.Valid {
+		return "", errors.New("invalid token")
+	}
+
+	if claims, ok := token.Claims.(jwt.MapClaims); ok {
+		if userID, ok := claims["user_id"].(string); ok {
+			return userID, nil
+		}
+	}
+
+	return "", errors.New("invalid token claims")
 }

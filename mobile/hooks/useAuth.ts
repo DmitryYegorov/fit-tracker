@@ -18,7 +18,9 @@ export function useLogin() {
     return useMutation({
         mutationFn: (input: {email: string; password: string}) => authApi.login(input),
         onSuccess: (data) => {
+            // Save the token to local storage or context
             router.replace('/(tabs)');
+            console.log("Login successful", data);
         },
         onError: (error) => {
             console.error("Login failed", error);
