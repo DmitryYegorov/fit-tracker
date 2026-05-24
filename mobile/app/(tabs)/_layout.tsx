@@ -1,30 +1,49 @@
 import { Tabs } from "expo-router";
+import { StyleSheet } from "react-native";
 
 import Feather from "@expo/vector-icons/Feather";
+import { Theme } from "@/themes/theme";
+import { useTheme } from "@/themes/theme-context";
 
 export default function TabsLayout() {
+  const { theme } = useTheme();
+  const styles = getStyles(theme);
+
   return (
-    <Tabs screenOptions={{ headerShown: false }}>
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: styles.tabBar,
+        tabBarLabelStyle: styles.tabBarLabel,
+        tabBarActiveTintColor: theme.colors.accent,
+        tabBarInactiveTintColor: theme.colors.textSecondary,
+        tabBarIconStyle: { fontSize: theme.fontSize.icon },
+      }}
+    >
       <Tabs.Screen
         name="home"
         options={{
           title: "Главная",
-          tabBarIcon: () => <Feather name="home" size={24} color="black" />,
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="home" size={size} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
         name="programms"
         options={{
           title: "Программы",
-          tabBarIcon: () => <Feather name="list" size={24} color="black" />,
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="list" size={size} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
         name="progress"
         options={{
           title: "Прогресс",
-          tabBarIcon: () => (
-            <Feather name="bar-chart" size={24} color="black" />
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="bar-chart" size={size} color={color} />
           ),
         }}
       />
@@ -32,9 +51,24 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: "Профиль",
-          tabBarIcon: () => <Feather name="user" size={24} color="black" />,
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="user" size={size} color={color} />
+          ),
         }}
       />
     </Tabs>
   );
 }
+
+const getStyles = (theme: Theme) =>
+  StyleSheet.create({
+    tabBar: {
+      backgroundColor: theme.colors.background,
+      borderTopColor: theme.colors.border,
+      paddingBottom: 8,
+      paddingTop: 4,
+    },
+    tabBarLabel: {
+      fontSize: theme.fontSize.body - 2,
+    },
+  });

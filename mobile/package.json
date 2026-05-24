@@ -13,6 +13,7 @@
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
     "@hookform/resolvers": "^5.4.0",
+    "@react-native-async-storage/async-storage": "^3.1.0",
     "@react-navigation/bottom-tabs": "^7.16.1",
     "@react-navigation/elements": "^2.6.3",
     "@react-navigation/native": "^7.2.4",
@@ -25,6 +26,7 @@
     "expo-image": "~3.0.11",
     "expo-linking": "~8.0.11",
     "expo-router": "~6.0.23",
+    "expo-secure-store": "~15.0.8",
     "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.9",
     "expo-symbols": "~1.0.8",

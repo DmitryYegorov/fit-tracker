@@ -1,9 +1,9 @@
 import { View, Text } from "react-native";
 
-export default function ProfileScreen() {
+export default function ProgressScreen() {
   return (
     <View>
-      <Text>Home Screen</Text>
+      <Text>Progress Screen</Text>
     </View>
   );
 }
