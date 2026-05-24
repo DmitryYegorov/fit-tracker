@@ -11,8 +11,11 @@ var (
 	passwordRegex = `^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$`
 )
 
-func ValidateEmail(email string) bool {
-	return utils.MatchRegex(emailRegex, email)
+func ValidateEmail(email string) error {
+	if !utils.MatchRegex(emailRegex, email) {
+		return fmt.Errorf("invalid email format")
+	}
+	return nil
 }
 
 func ValidatePassword(password string) error {

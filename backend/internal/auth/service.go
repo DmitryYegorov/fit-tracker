@@ -42,9 +42,9 @@ func NewAuthService(repo *authRepository) *authService {
 	return &authService{repo: repo}
 }
 
-func (s *authService) RegisterUser(ctx context.Context, in RegisterUserInput) (*RegisterUserOutput, error) {
-	if !ValidateEmail(in.Email) {
-		return nil, BadRequest("invalid email format")
+func (s *authService) RegisterUser(ctx context.Context, in RegisterUserInput) (*RegisterUserOutput, *AuthError) {
+	if err := ValidateEmail(in.Email); err != nil {
+		return nil, BadRequest(err.Error())
 	}
 	if err := ValidatePassword(in.Password); err != nil {
 		return nil, BadRequest(err.Error())
@@ -78,7 +78,7 @@ func (s *authService) RegisterUser(ctx context.Context, in RegisterUserInput) (*
 	}, nil
 }
 
-func (s *authService) LoginUser(ctx context.Context, in LoginUserInput) (*LoginUserOutput, error) {
+func (s *authService) LoginUser(ctx context.Context, in LoginUserInput) (*LoginUserOutput, *AuthError) {
 	user, err := s.repo.GetUserByEmail(ctx, in.Email)
 	if err != nil {
 		return nil, Unauthorized("invalid credentials")
