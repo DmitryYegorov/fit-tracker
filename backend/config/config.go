@@ -14,6 +14,7 @@ type Config struct {
 }
 
 type DBConfig struct {
+	Host     string `yaml:"db_host"`
 	Name     string `yaml:"db_name"`
 	User     string `yaml:"db_user"`
 	Password string `yaml:"db_password"`
