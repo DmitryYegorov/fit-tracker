@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
+	"database/sql"
 	"fit-tracker/config"
+	"fit-tracker/internal/auth"
 	"fit-tracker/internal/migrator"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 
 	"github.com/gin-gonic/gin"
@@ -14,32 +16,61 @@ import (
 func main() {
 	cfg, err := config.NewConfig()
 	if cfg == nil {
-		slog.Error("Cannot create config", slog.Any("err", err))
+		slog.Error("cannot create config", slog.Any("err", err))
 		os.Exit(1)
 	}
 	if err != nil {
-		slog.Error("Cannot run server", slog.Any("err", err))
+		slog.Error("cannot run server", slog.Any("err", err))
 		os.Exit(1)
 	}
 
-	if err := migrator.Run(cfg); err != nil {
-		slog.Error("Cannot run migrator", slog.Any("err", err))
+	db, err := openDB(cfg.DB)
+	if err != nil {
+		slog.Error("cannot connect to db", slog.Any("err", err))
 		os.Exit(1)
 	}
+	defer db.Close()
+
+	// запускаем миграции
+	if err := migrator.Run(db); err != nil {
+		slog.Error("cannot run migrator", slog.Any("err", err))
+		os.Exit(1)
+	}
+
+	authRepo := auth.NewAuthRepository(db)
+	authService := auth.NewAuthService(authRepo)
+	authHandler := auth.NewHandler(authService)
 
 	r := gin.Default()
 
-	r.GET("/", func(ctx *gin.Context) {
-		ctx.JSON(http.StatusOK, gin.H{
-			"message": "hello, workd!",
-		})
-	})
+	// регистрируем роуты
+	api := r.Group("/api/v1")
+	authHandler.Register(api.Group("/auth"))
 
-	err = r.Run(fmt.Sprintf("localhost:%s", cfg.Port))
-	if err != nil {
-		slog.Error("Error when server is running: %w", slog.Any("err", err))
+	// 1. сначала логируем, потом запускаем
+	slog.Info("server starting", slog.String("addr", cfg.Port))
+
+	// 2. правильный addr для r.Run
+	if err := r.Run(":" + cfg.Port); err != nil {
+		slog.Error("error when server is running", slog.Any("err", err))
 		os.Exit(1)
 	}
+}
 
-	slog.Info("Server starting...")
+func openDB(cfg *config.DBConfig) (*sql.DB, error) {
+	dsn := fmt.Sprintf(
+		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
+		cfg.Host, cfg.Port, cfg.User, cfg.Password, cfg.Name,
+	)
+
+	db, err := sql.Open("postgres", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("open db: %w", err)
+	}
+
+	if err := db.PingContext(context.Background()); err != nil {
+		return nil, fmt.Errorf("ping db: %w", err)
+	}
+
+	return db, nil
 }
