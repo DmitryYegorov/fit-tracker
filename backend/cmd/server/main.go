@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"fit-tracker/config"
 	"fit-tracker/internal/auth"
+	"fit-tracker/internal/exercises"
 	"fit-tracker/internal/migrator"
+	"fit-tracker/internal/programs"
 	"fmt"
 	"log/slog"
 	"os"
@@ -43,6 +45,14 @@ func main() {
 	authService := auth.NewAuthService(authRepo, cfg.Auth)
 	authHandler := auth.NewHandler(authService)
 
+	programsRepo := programs.NewRepository(db)
+	programsService := programs.NewProgramService(programsRepo)
+	programsHandler := programs.NewHandler(programsService)
+
+	exercisesRepo := exercises.NewExercisesRepository(db)
+	exercisesService := exercises.NewExercisesService(exercisesRepo)
+	exercisesHandler := exercises.NewExercisesHandler(exercisesService)
+
 	r := gin.Default()
 
 	r.Use(cors.New(cors.Config{
@@ -58,8 +68,11 @@ func main() {
 	api := r.Group("/api/v1/auth")
 	authHandler.Register(api)
 
-	protected := api.Group("/api/v1")
+	protected := r.Group("/api/v1")
 	protected.Use(authHandler.AuthMiddleware())
+
+	programsHandler.Register(protected)
+	exercisesHandler.Register(protected)
 
 	// 1. сначала логируем, потом запускаем
 	slog.Info("server starting", slog.String("addr", cfg.Port))

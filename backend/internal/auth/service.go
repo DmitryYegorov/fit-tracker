@@ -4,11 +4,10 @@ import (
 	"context"
 	"errors"
 	"fit-tracker/config"
+	handle_errors "fit-tracker/internal/errors"
 	"log/slog"
-	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	jwt "github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -47,22 +46,22 @@ func NewAuthService(repo *authRepository, authConfig *config.AuthConfig) *authSe
 	return &authService{repo: repo, authConfig: authConfig}
 }
 
-func (s *authService) RegisterUser(ctx context.Context, in RegisterUserInput) (*RegisterUserOutput, *AuthError) {
+func (s *authService) RegisterUser(ctx context.Context, in RegisterUserInput) (*RegisterUserOutput, *handle_errors.AppError) {
 	if err := ValidateEmail(in.Email); err != nil {
-		return nil, BadRequest(err.Error())
+		return nil, handle_errors.BadRequest(err.Error())
 	}
 	if err := ValidatePassword(in.Password); err != nil {
-		return nil, BadRequest(err.Error())
+		return nil, handle_errors.BadRequest(err.Error())
 	}
 
 	existed, err := s.repo.GetUserByEmail(ctx, in.Email)
 	if err == nil && existed != nil {
-		return nil, Conflict("user already exists")
+		return nil, handle_errors.Conflict("user already exists")
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
 	if err != nil {
-		return nil, InternalServerError("failed to hash password")
+		return nil, handle_errors.InternalServerError("failed to hash password")
 	}
 	in.Password = string(hash)
 
@@ -73,7 +72,7 @@ func (s *authService) RegisterUser(ctx context.Context, in RegisterUserInput) (*
 	})
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to create user", "err", err)
-		return nil, InternalServerError("failed to create user")
+		return nil, handle_errors.InternalServerError("failed to create user")
 	}
 
 	return &RegisterUserOutput{
@@ -83,21 +82,21 @@ func (s *authService) RegisterUser(ctx context.Context, in RegisterUserInput) (*
 	}, nil
 }
 
-func (s *authService) LoginUser(ctx context.Context, in LoginUserInput) (*LoginUserOutput, *AuthError) {
+func (s *authService) LoginUser(ctx context.Context, in LoginUserInput) (*LoginUserOutput, *handle_errors.AppError) {
 	user, err := s.repo.GetUserByEmail(ctx, in.Email)
 	if err != nil {
-		return nil, Unauthorized("invalid credentials")
+		return nil, handle_errors.Unauthorized("invalid credentials")
 	}
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(in.Password))
 	if err != nil {
-		return nil, Unauthorized("invalid credentials")
+		return nil, handle_errors.Unauthorized("invalid credentials")
 	}
 
-	token, err := s.CreateJwtToken(user.ID)
+	token, err := s.CreateJwtToken(user.ID, user.Type)
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to create JWT token", "err", err)
-		return nil, InternalServerError("failed to create token")
+		return nil, handle_errors.InternalServerError("failed to create token")
 	}
 
 	return &LoginUserOutput{
@@ -108,48 +107,12 @@ func (s *authService) LoginUser(ctx context.Context, in LoginUserInput) (*LoginU
 	}, nil
 }
 
-func handleServiceError(ctx *gin.Context, err error) {
-	var authErr *AuthError
-	if errors.As(err, &authErr) {
-		// Внутренние ошибки логируем с оригинальной причиной
-		if authErr.StatusCode == http.StatusInternalServerError {
-			slog.ErrorContext(
-				ctx.Request.Context(),
-				"internal error",
-				"path", ctx.FullPath(),
-				"err", authErr.Err,
-			)
-			// Клиенту — только безопасное сообщение
-			respondError(ctx, http.StatusInternalServerError, "something went wrong", "")
-			return
-		}
-
-		respondError(ctx, authErr.StatusCode, authErr.Message, "")
-		return
-	}
-
-	// Неожиданная ошибка без типа
-	slog.ErrorContext(ctx.Request.Context(), "unhandled error", "err", err)
-	respondError(ctx, http.StatusInternalServerError, "something went wrong", "")
-}
-
-type errorResponse struct {
-	Error   string `json:"error"`
-	Details string `json:"details,omitempty"` // только для 4xx, не для 5xx
-}
-
-func respondError(c *gin.Context, status int, message, details string) {
-	c.JSON(status, errorResponse{
-		Error:   message,
-		Details: details,
-	})
-}
-
-func (s *authService) CreateJwtToken(userID string) (string, error) {
+func (s *authService) CreateJwtToken(userID string, userType string) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"user_id": userID,
-		"exp":     time.Now().Add(time.Hour * 72).Unix(),
-	}).SignedString([]byte(s.config.Auth.JWTSecret))
+		"user_id":   userID,
+		"user_type": userType,
+		"exp":       time.Now().Add(time.Hour * 72).Unix(),
+	}).SignedString([]byte(s.authConfig.JWTSecret))
 }
 
 func (s *authService) VerifyJwtToken(tokenStr string) (string, error) {
@@ -157,7 +120,7 @@ func (s *authService) VerifyJwtToken(tokenStr string) (string, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("unexpected signing method")
 		}
-		return []byte(s.config.Auth.JWTSecret), nil
+		return []byte(s.authConfig.JWTSecret), nil
 	})
 	if err != nil || !token.Valid {
 		return "", errors.New("invalid token")

@@ -1,0 +1,2 @@
+ALTER TABEL users
+DROP COLUMN IF EXISTS type;

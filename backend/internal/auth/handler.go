@@ -2,6 +2,7 @@ package auth
 
 import (
 	"errors"
+	handle_errors "fit-tracker/internal/errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -51,9 +52,9 @@ func (h *Handler) RegisterUser(ctx *gin.Context) {
 		Password: req.Password,
 	})
 	if err != nil {
-		var authErr *AuthError
-		if errors.As(err, &authErr) {
-			ctx.JSON(authErr.StatusCode, gin.H{"error": authErr.Message})
+		var appErr *handle_errors.AppError
+		if errors.As(err, &appErr) {
+			ctx.JSON(appErr.StatusCode, gin.H{"error": appErr.Message})
 		} else {
 			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		}
@@ -81,9 +82,9 @@ func (h *Handler) LoginUser(ctx *gin.Context) {
 		Password: req.Password,
 	})
 	if err != nil {
-		var authErr *AuthError
-		if errors.As(err, &authErr) {
-			ctx.JSON(authErr.StatusCode, gin.H{"error": authErr.Message})
+		var appErr *handle_errors.AppError
+		if errors.As(err, &appErr) {
+			ctx.JSON(appErr.StatusCode, gin.H{"error": appErr.Message})
 		} else {
 			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		}

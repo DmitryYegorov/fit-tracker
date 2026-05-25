@@ -27,4 +27,9 @@ export const useProgramStore = create<ProgramStore>((set) => ({
     })),
 
   clearExercises: () => set({ selectedExercises: [] }),
+
+  getSelectedExercises: () => {
+    const { selectedExercises } = useProgramStore.getState();
+    return selectedExercises;
+  },
 }));

@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   TextInput,
   StyleSheet,
+  FlatList,
 } from "react-native";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -12,6 +13,8 @@ import Feather from "@expo/vector-icons/Feather";
 import { useTheme } from "@/themes/theme-context";
 import { Theme } from "@/themes/theme";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useProgramStore } from "../store/programStore";
+import { ExerciseRowItem } from "../features/programs/components/exercise-row-item";
 
 export default function CreateProgramScreen() {
   const { theme } = useTheme();
@@ -20,6 +23,8 @@ export default function CreateProgramScreen() {
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
   const [days, setDays] = useState([{ id: 1, title: "День 1", exercises: [] }]);
+
+  const { getSelectedExercises } = useProgramStore();
 
   function addDay() {
     setDays((prev) => [
@@ -92,6 +97,13 @@ export default function CreateProgramScreen() {
                 </TouchableOpacity>
               </View>
             </View>
+            <FlatList
+              data={getSelectedExercises()}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => (
+                <ExerciseRowItem name={item.name} tag={item.muscleGroup} />
+              )}
+            />
             <TouchableOpacity
               style={styles.addExerciseRow}
               onPress={handleCreateProgram}

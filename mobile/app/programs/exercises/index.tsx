@@ -13,9 +13,11 @@ import { useTheme } from "@/themes/theme-context";
 import { Theme } from "@/themes/theme";
 import { useProgramStore, Exercise } from "../../store/programStore";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useExercises } from "@/hooks/useExercises";
+import { ExerciseRowItem } from "@/app/features/programs/components/exercise-row-item";
 
 const MOCK_EXERCISES: Exercise[] = [
-  { id: "1", name: "Жим лёжа", muscleGroup: "Грудь · Трицепс" },
+  // { id: "1", name: "Жим лёжа", muscleGroup: "Грудь · Трицепс" },
   { id: "2", name: "Бабочка в тренажере", muscleGroup: "Грудь" },
   { id: "3", name: "Тяга верхнего блока", muscleGroup: "Спина · Бицепс" },
   { id: "4", name: "Тяга горизонтальная", muscleGroup: "Спина" },
@@ -62,6 +64,10 @@ export default function ExercisesScreen() {
       activeGroup === "Все" || e.muscleGroup.includes(activeGroup);
     return matchSearch && matchGroup;
   });
+
+  const { data: exercises = [], isLoading, isError } = useExercises();
+
+  exercises.push(...filtered);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -118,33 +124,15 @@ export default function ExercisesScreen() {
 
       {/* Список упражнений */}
       <ScrollView showsVerticalScrollIndicator={false}>
-        {filtered.map((exercise) => (
-          <TouchableOpacity
+        {exercises.map((exercise) => (
+          <ExerciseRowItem
             key={exercise.id}
-            style={styles.exerciseItem}
+            id={exercise.id}
+            name={exercise.name}
+            tag={exercise.muscleGroup}
             onPress={() => toggleExercise(exercise)}
-          >
-            <View style={styles.exerciseInfo}>
-              <Text style={styles.exerciseName}>{exercise.name}</Text>
-              <Text style={styles.exerciseMuscle}>{exercise.muscleGroup}</Text>
-            </View>
-            <View
-              style={[
-                styles.addBtn,
-                isSelected(exercise.id) && styles.addBtnSelected,
-              ]}
-            >
-              <Feather
-                name={isSelected(exercise.id) ? "check" : "plus"}
-                size={14}
-                color={
-                  isSelected(exercise.id)
-                    ? theme.colors.success
-                    : theme.colors.accent
-                }
-              />
-            </View>
-          </TouchableOpacity>
+            selected={isSelected(exercise.id)}
+          />
         ))}
 
         {/* Создать своё */}
@@ -206,6 +194,7 @@ const getStyles = (theme: Theme) =>
       paddingVertical: theme.spacing.sm,
     },
     chipsRow: {
+      height: 38,
       paddingHorizontal: theme.spacing.lg,
       gap: theme.spacing.xs,
       paddingBottom: theme.spacing.sm,
@@ -227,27 +216,6 @@ const getStyles = (theme: Theme) =>
     },
     chipTextActive: {
       color: theme.colors.accent,
-    },
-    exerciseItem: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingVertical: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.lg,
-      borderBottomWidth: 0.5,
-      borderBottomColor: theme.colors.inputBackground,
-    },
-    exerciseInfo: {
-      flex: 1,
-    },
-    exerciseName: {
-      fontSize: theme.fontSize.body,
-      color: theme.colors.textPrimary,
-      marginBottom: 2,
-    },
-    exerciseMuscle: {
-      fontSize: 12,
-      color: theme.colors.textSecondary,
     },
     addBtn: {
       width: 28,

@@ -1,6 +1,7 @@
 package programs
 
 import (
+	"fit-tracker/internal/exercises"
 	"time"
 )
 
@@ -20,16 +21,7 @@ type ProgramDay struct {
 	ProgramId string               `json:"program_id" db:"program_id"`
 	DayNumber uint                 `json:"day_number" db:"day_number"`
 	Notes     string               `json:"notes" db:"notes"`
-	Exercises []ProgramDayExercise `json:"exercises" db:"-"`
-}
-
-type Exercise struct {
-	Id          string `json:"id" db:"id"`
-	Name        string `json:"name" db:"name"`
-	Description string `json:"description" db:"description"`
-	CreatedBy   string `json:"created_by" db:"created_by"`
-	MuscleGroup string `json:"muscle_group" db:"muscle_group"`
-	Equipment   string `json:"equipment" db:"equipment"`
+	Exercises []exercises.Exercise `json:"exercises" db:"-"`
 }
 
 type ProgramDayExercise struct {
