@@ -30,7 +30,7 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="programms"
+        name="programs"
         options={{
           title: "Программы",
           tabBarIcon: ({ color, size }) => (

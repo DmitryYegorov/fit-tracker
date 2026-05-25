@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"fit-tracker/config"
 	"log/slog"
 	"net/http"
 	"time"
@@ -13,7 +14,8 @@ import (
 )
 
 type authService struct {
-	repo *authRepository
+	repo       *authRepository
+	authConfig *config.AuthConfig
 }
 
 type RegisterUserInput struct {
@@ -41,8 +43,8 @@ type LoginUserOutput struct {
 }
 
 // NewAuthService creates a new instance of authService
-func NewAuthService(repo *authRepository) *authService {
-	return &authService{repo: repo}
+func NewAuthService(repo *authRepository, authConfig *config.AuthConfig) *authService {
+	return &authService{repo: repo, authConfig: authConfig}
 }
 
 func (s *authService) RegisterUser(ctx context.Context, in RegisterUserInput) (*RegisterUserOutput, *AuthError) {
@@ -92,7 +94,7 @@ func (s *authService) LoginUser(ctx context.Context, in LoginUserInput) (*LoginU
 		return nil, Unauthorized("invalid credentials")
 	}
 
-	token, err := createJwtToken(user.ID)
+	token, err := s.CreateJwtToken(user.ID)
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to create JWT token", "err", err)
 		return nil, InternalServerError("failed to create token")
@@ -143,19 +145,19 @@ func respondError(c *gin.Context, status int, message, details string) {
 	})
 }
 
-func createJwtToken(userID string) (string, error) {
+func (s *authService) CreateJwtToken(userID string) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"user_id": userID,
 		"exp":     time.Now().Add(time.Hour * 72).Unix(),
-	}).SignedString([]byte("your-secret-key"))
+	}).SignedString([]byte(s.config.Auth.JWTSecret))
 }
 
-func verifyJwtToken(tokenStr string) (string, error) {
+func (s *authService) VerifyJwtToken(tokenStr string) (string, error) {
 	token, err := jwt.Parse(tokenStr, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("unexpected signing method")
 		}
-		return []byte("your-secret-key"), nil
+		return []byte(s.config.Auth.JWTSecret), nil
 	})
 	if err != nil || !token.Valid {
 		return "", errors.New("invalid token")

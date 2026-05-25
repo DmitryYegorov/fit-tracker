@@ -9,6 +9,9 @@ export const darkTheme = {
     border: "#444",
     badgeBackground: "#2e1a5e",
     borderDashed: "#2a2a2a",
+    error: "#ef4444",
+    success: "#4ade80",
+    successBackground: "#0d1f15",
   },
   spacing: {
     xs: 8,

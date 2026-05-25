@@ -40,7 +40,7 @@ func main() {
 	}
 
 	authRepo := auth.NewAuthRepository(db)
-	authService := auth.NewAuthService(authRepo)
+	authService := auth.NewAuthService(authRepo, cfg.Auth)
 	authHandler := auth.NewHandler(authService)
 
 	r := gin.Default()
@@ -55,8 +55,11 @@ func main() {
 	}))
 
 	// регистрируем роуты
-	api := r.Group("/api/v1")
-	authHandler.Register(api.Group("/auth"))
+	api := r.Group("/api/v1/auth")
+	authHandler.Register(api)
+
+	protected := api.Group("/api/v1")
+	protected.Use(authHandler.AuthMiddleware())
 
 	// 1. сначала логируем, потом запускаем
 	slog.Info("server starting", slog.String("addr", cfg.Port))

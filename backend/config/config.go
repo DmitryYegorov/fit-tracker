@@ -8,9 +8,10 @@ import (
 )
 
 type Config struct {
-	Env  string    `yaml:"env"`
-	Port string    `yaml:"port"`
-	DB   *DBConfig `yaml:"db"`
+	Env  string      `yaml:"env"`
+	Port string      `yaml:"port"`
+	DB   *DBConfig   `yaml:"db"`
+	Auth *AuthConfig `yaml:"auth"`
 }
 
 type DBConfig struct {
@@ -19,6 +20,10 @@ type DBConfig struct {
 	User     string `yaml:"db_user"`
 	Password string `yaml:"db_password"`
 	Port     string `yaml:"db_port"`
+}
+
+type AuthConfig struct {
+	JWTSecret string `yaml:"jwt_secret"`
 }
 
 func NewConfig() (*Config, error) {

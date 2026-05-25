@@ -9,10 +9,15 @@ import { useTheme } from "@/themes/theme-context";
 import { Theme } from "@/themes/theme";
 import Feather from "@expo/vector-icons/Feather";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
 
-export default function ProgrammsScreen() {
+export default function ProgramsScreen() {
   const { theme } = useTheme();
   const styles = getStyles(theme);
+
+  const handleCreateProgram = () => {
+    router.push("/programs/create-program");
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -63,7 +68,7 @@ export default function ProgrammsScreen() {
         </TouchableOpacity>
 
         {/* Добавить */}
-        <TouchableOpacity style={styles.addCard}>
+        <TouchableOpacity style={styles.addCard} onPress={handleCreateProgram}>
           <Feather name="plus" size={16} color={theme.colors.textSecondary} />
           <Text style={styles.addCardText}>Новая программа</Text>
         </TouchableOpacity>
