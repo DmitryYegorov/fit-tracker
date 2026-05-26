@@ -40,4 +40,10 @@ export const programsApi = {
     });
     return response;
   },
+  fetchUserPrograms: async (): Promise<any> => {
+    const response = await apiRequest<any>("/programs", {
+      method: "GET",
+    });
+    return response;
+  },
 };

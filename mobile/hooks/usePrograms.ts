@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import {
   CreateDayExercisePayload,
@@ -49,5 +49,12 @@ export function useCreateProgram() {
     onError: (error: Error) => {
       console.error("create program error:", error.message);
     },
+  });
+}
+
+export function useFetchUserProgram() {
+  return useQuery({
+    queryKey: ["user-programs"],
+    queryFn: () => programsApi.fetchUserPrograms(),
   });
 }
