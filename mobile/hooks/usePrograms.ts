@@ -1,14 +1,17 @@
 import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { programsApi } from "@/api/program";
+import {
+  CreateDayExercisePayload,
+  CreateProgramPayload,
+  programsApi,
+} from "@/api/program";
 import {
   useProgramStore,
   type ProgramStore,
   type Program,
 } from "@/app/store/programStore";
 
-function mapProgramToPayload(program: Program) {
-  console.log("Mapping program to payload:", program);
+function mapProgramToPayload(program: Program): CreateProgramPayload {
   return {
     name: program.name,
     description: program.description,
@@ -16,11 +19,16 @@ function mapProgramToPayload(program: Program) {
     days: program.days.map((day) => ({
       dayNumber: day.dayNumber,
       notes: day.notes,
-      exercises: day.exercises.map((ex) => ({
-        exerciseId: ex.id,
-        setsMin: ex.setsMin,
-        repsMin: ex.repsMin,
-      })),
+      exercises: day.exercises.map(
+        (ex) =>
+          ({
+            exerciseId: ex.id,
+            setsMin: ex.setsMin,
+            repsMin: ex.repsMin,
+            setsMax: ex.setsMax,
+            repsMax: ex.repsMax,
+          }) as CreateDayExercisePayload,
+      ),
     })),
   };
 }

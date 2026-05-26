@@ -1,7 +1,7 @@
 // api/programs.ts
 import { apiRequest } from "./client";
 
-type CreateDayExercisePayload = {
+export type CreateDayExercisePayload = {
   exerciseId: string;
   setsMin: number;
   setsMax?: number;
@@ -9,13 +9,13 @@ type CreateDayExercisePayload = {
   repsMax?: number;
 };
 
-type CreateDayPayload = {
+export type CreateDayPayload = {
   dayNumber: number;
   notes?: string;
   exercises: CreateDayExercisePayload[];
 };
 
-type CreateProgramPayload = {
+export type CreateProgramPayload = {
   name: string;
   description?: string;
   isActive: boolean;

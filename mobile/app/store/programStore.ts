@@ -8,6 +8,10 @@ export type Exercise = {
   muscleGroup: string;
   description?: string;
   equipment?: string;
+  setsMin?: number;
+  repsMin?: number;
+  setsMax?: number;
+  repsMax?: number;
 };
 
 export type Day = {
