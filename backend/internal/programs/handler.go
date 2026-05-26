@@ -2,6 +2,7 @@ package programs
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 
 	"fit-tracker/internal/auth"
@@ -24,22 +25,22 @@ func NewHandler(svc ProgramServiceInterface) *Handler {
 type CreateProgramRequest struct {
 	Name        string             `json:"name" binding:"required"`
 	Description string             `json:"description"`
-	IsActive    bool               `json:"is_active"`
+	IsActive    bool               `json:"isActive"`
 	Days        []CreateDayRequest `json:"days"`
 }
 
 type CreateDayRequest struct {
-	DayNumber uint                       `json:"day_number" binding:"required"`
+	DayNumber uint                       `json:"dayNumber" binding:"required"`
 	Notes     string                     `json:"notes"`
 	Exercises []CreateDayExerciseRequest `json:"exercises"`
 }
 
 type CreateDayExerciseRequest struct {
-	ExerciseID string `json:"exercise_id" binding:"required"`
-	SetsMin    int    `json:"sets_min" binding:"required"`
-	SetsMax    *int   `json:"sets_max"`
-	RepsMin    int    `json:"reps_min" binding:"required"`
-	RepsMax    *int   `json:"reps_max"`
+	ExerciseID string `json:"exerciseId" binding:"required"`
+	SetsMin    int    `json:"setsMin" binding:"required"`
+	SetsMax    *int   `json:"setsMax"`
+	RepsMin    int    `json:"repsMin" binding:"required"`
+	RepsMax    *int   `json:"repsMax"`
 }
 
 func (h *Handler) Register(r *gin.RouterGroup) {
@@ -50,6 +51,7 @@ func (h *Handler) CreateProgram(ctx *gin.Context) {
 	var req CreateProgramRequest
 
 	if err := ctx.ShouldBindJSON(&req); err != nil {
+		slog.Error("failed to bind create program request", "error", err)
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -62,6 +64,7 @@ func (h *Handler) CreateProgram(ctx *gin.Context) {
 
 	program, err := h.service.CreateProgram(ctx.Request.Context(), mapCreateProgramRequest(userID, req))
 	if err != nil {
+		slog.Error("failed to create program", "error", err)
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create program"})
 		return
 	}
