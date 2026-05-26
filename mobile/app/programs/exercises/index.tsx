@@ -15,6 +15,10 @@ import { useProgramStore, Exercise } from "../../store/programStore";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useExercises } from "@/hooks/useExercises";
 import { ExerciseRowItem } from "@/app/features/programs/components/exercise-row-item";
+import { getUniqueId } from "@/shared/utils/get-unique-id";
+import { EXERCISE } from "@/shared/constants/entities-types";
+import { push } from "expo-router/build/global-state/routing";
+import { get } from "react-native/Libraries/TurboModule/TurboModuleRegistry";
 
 const MOCK_EXERCISES: Exercise[] = [
   // { id: "1", name: "Жим лёжа", muscleGroup: "Грудь · Трицепс" },
@@ -46,29 +50,19 @@ export default function ExercisesScreen() {
   const [search, setSearch] = useState("");
   const [activeGroup, setActiveGroup] = useState("Все");
 
-  const { selectedExercises, addExercise, removeExercise } = useProgramStore();
+  const {
+    addExerciseToSelectedDay,
+    getSelectedExercisesIds,
+    selectedExerciseIds,
+    selectedDayId,
+  } = useProgramStore();
 
-  const isSelected = (id: string) => selectedExercises.some((e) => e.id === id);
+  const isSelected = (id: string) =>
+    selectedExerciseIds[selectedDayId!]?.includes(id);
 
-  function toggleExercise(exercise: Exercise) {
-    if (isSelected(exercise.id)) {
-      removeExercise(exercise.id);
-    } else {
-      addExercise(exercise);
-    }
-  }
+  const { data: exercises = [] } = useExercises();
 
-  const filtered = MOCK_EXERCISES.filter((e) => {
-    const matchSearch = e.name.toLowerCase().includes(search.toLowerCase());
-    const matchGroup =
-      activeGroup === "Все" || e.muscleGroup.includes(activeGroup);
-    return matchSearch && matchGroup;
-  });
-
-  const { data: exercises = [], isLoading, isError } = useExercises();
-
-  exercises.push(...filtered);
-
+  console.log(getSelectedExercisesIds());
   return (
     <SafeAreaView style={styles.container}>
       {/* Хедер */}
@@ -127,11 +121,21 @@ export default function ExercisesScreen() {
         {exercises.map((exercise) => (
           <ExerciseRowItem
             key={exercise.id}
-            id={exercise.id}
             name={exercise.name}
             tag={exercise.muscleGroup}
-            onPress={() => toggleExercise(exercise)}
             selected={isSelected(exercise.id)}
+            ActionComponent={() => (
+              <Feather
+                name={isSelected(exercise.id) ? "check" : "plus"}
+                size={14}
+                color={
+                  isSelected(exercise.id)
+                    ? theme.colors.success
+                    : theme.colors.accent
+                }
+                onPress={() => addExerciseToSelectedDay(exercise)}
+              />
+            )}
           />
         ))}
 

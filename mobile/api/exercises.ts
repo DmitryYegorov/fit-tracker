@@ -1,20 +1,22 @@
 import { apiRequest } from "./client";
 
-export type ExerciseListResponse = {
+export type Exercise = {
   id: string;
   name: string;
   muscleGroup: string;
-  equipment: string;
-  description: string;
-  createdBy: string;
+  description?: string;
+  equipment?: string;
+  setsMin?: number;
+  setsMax?: number;
+  repsMin?: number;
+  repsMax?: number;
 };
 
 export const exercisesApi = {
-  getExercises: async (token: string): Promise<ExerciseListResponse[]> => {
-    const response = await apiRequest("/exercises", {
+  getExercises: async (): Promise<Exercise[]> => {
+    const response = await apiRequest<Exercise[]>("/exercises", {
       method: "GET",
-      token,
     });
-    return response.json();
+    return response;
   },
 };

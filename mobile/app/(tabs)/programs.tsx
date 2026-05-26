@@ -10,14 +10,18 @@ import { Theme } from "@/themes/theme";
 import Feather from "@expo/vector-icons/Feather";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { useProgramStore } from "../store/programStore";
 
 export default function ProgramsScreen() {
   const { theme } = useTheme();
   const styles = getStyles(theme);
 
+  const { createDraftProgram } = useProgramStore();
+
   const handleCreateProgram = () => {
+    createDraftProgram();
     router.push("/programs/create-program");
-  }
+  };
 
   return (
     <SafeAreaView style={styles.container}>

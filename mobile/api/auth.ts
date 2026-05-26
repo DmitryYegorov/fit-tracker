@@ -23,17 +23,17 @@ export type LoginResponse = {
 
 export const authApi = {
   register: async (data: RegisterInput): Promise<RegisterResponse> => {
-    const res = await apiRequest("/auth/register", {
+    const res = await apiRequest<RegisterResponse>("/auth/register", {
       method: "POST",
       body: data,
     });
-    return res.json();
+    return res;
   },
   login: async (data: LoginInput): Promise<LoginResponse> => {
-    const res = await apiRequest("/auth/login", {
+    const res = await apiRequest<LoginResponse>("/auth/login", {
       method: "POST",
       body: data,
     });
-    return res.json();
+    return res;
   },
 };

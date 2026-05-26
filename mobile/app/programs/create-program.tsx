@@ -15,27 +15,29 @@ import { Theme } from "@/themes/theme";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useProgramStore } from "../store/programStore";
 import { ExerciseRowItem } from "../features/programs/components/exercise-row-item";
+import { create } from "zustand";
+import { useCreateProgram } from "@/hooks/usePrograms";
 
 export default function CreateProgramScreen() {
   const { theme } = useTheme();
   const styles = getStyles(theme);
 
-  const [name, setName] = useState("");
-  const [notes, setNotes] = useState("");
-  const [days, setDays] = useState([{ id: 1, title: "День 1", exercises: [] }]);
+  const {
+    addDayToProgram,
+    selectDay,
+    removeExerciseFromDay,
+    updateExerciseInDay,
+    updateProgramEntityName,
+    updateProgramEntityDescription,
+    programEntity,
+  } = useProgramStore();
 
-  const { getSelectedExercises } = useProgramStore();
-
-  function addDay() {
-    setDays((prev) => [
-      ...prev,
-      { id: prev.length + 1, title: `День ${prev.length + 1}`, exercises: [] },
-    ]);
-  }
-
-  function handleCreateProgram() {
+  const handleAddExercise = (dayId: string) => {
+    selectDay(dayId);
     router.push("/programs/exercises");
-  }
+  };
+
+  const { mutate: createProgram, isPending } = useCreateProgram();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -45,8 +47,10 @@ export default function CreateProgramScreen() {
           <Feather name="x" size={18} color={theme.colors.textSecondary} />
         </TouchableOpacity>
         <Text style={styles.title}>Новая программа</Text>
-        <TouchableOpacity>
-          <Text style={styles.saveBtn}>Сохранить</Text>
+        <TouchableOpacity onPress={() => createProgram()} disabled={isPending}>
+          <Text style={styles.saveBtn}>
+            {isPending ? "Сохранение..." : "Сохранить"}
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -57,8 +61,8 @@ export default function CreateProgramScreen() {
           style={styles.input}
           placeholder="Например: PPL · Intermediate"
           placeholderTextColor={theme.colors.textSecondary}
-          value={name}
-          onChangeText={setName}
+          value={programEntity?.name}
+          onChangeText={updateProgramEntityName}
         />
 
         {/* Заметки */}
@@ -67,8 +71,8 @@ export default function CreateProgramScreen() {
           style={[styles.input, styles.inputMultiline]}
           placeholder="Например: 1–4 нед: 3 подхода, 5–8 нед: 4 подхода"
           placeholderTextColor={theme.colors.textSecondary}
-          value={notes}
-          onChangeText={setNotes}
+          value={programEntity?.description}
+          onChangeText={updateProgramEntityDescription}
           multiline
           numberOfLines={3}
         />
@@ -76,10 +80,10 @@ export default function CreateProgramScreen() {
         {/* Дни */}
         <Text style={styles.sectionLabel}>ДНИ ТРЕНИРОВОК</Text>
 
-        {days.map((day) => (
+        {programEntity?.days.map((day) => (
           <View key={day.id} style={styles.dayCard}>
             <View style={styles.dayHeader}>
-              <Text style={styles.dayTitle}>{day.title}</Text>
+              <Text style={styles.dayTitle}>День {day.dayNumber}</Text>
               <View style={styles.dayActions}>
                 <TouchableOpacity style={styles.iconBtn}>
                   <Feather
@@ -98,15 +102,45 @@ export default function CreateProgramScreen() {
               </View>
             </View>
             <FlatList
-              data={getSelectedExercises()}
+              data={day.exercises}
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => (
-                <ExerciseRowItem name={item.name} tag={item.muscleGroup} />
+                <ExerciseRowItem
+                  key={item.id}
+                  name={item.name}
+                  tag={item.muscleGroup}
+                  showForm
+                  setsMin={item.setsMin}
+                  setsMax={item.setsMax}
+                  repsMin={item.repsMin}
+                  repsMax={item.repsMax}
+                  onChangeSetsMin={(val) =>
+                    updateExerciseInDay(day.id, item.id, { setsMin: val })
+                  }
+                  onChangeSetsMax={(val) =>
+                    updateExerciseInDay(day.id, item.id, { setsMax: val })
+                  }
+                  onChangeRepsMin={(val) =>
+                    updateExerciseInDay(day.id, item.id, { repsMin: val })
+                  }
+                  onChangeRepsMax={(val) =>
+                    updateExerciseInDay(day.id, item.id, { repsMax: val })
+                  }
+                  ActionComponent={() => (
+                    <Feather
+                      name="x-circle"
+                      size={18}
+                      color={theme.colors.textSecondary}
+                      onPress={() => removeExerciseFromDay(day.id, item.id)}
+                    />
+                  )}
+                />
               )}
+              scrollEnabled={false}
             />
             <TouchableOpacity
               style={styles.addExerciseRow}
-              onPress={handleCreateProgram}
+              onPress={() => handleAddExercise(day.id)}
             >
               <Feather
                 name="plus"
@@ -119,7 +153,10 @@ export default function CreateProgramScreen() {
         ))}
 
         {/* Добавить день */}
-        <TouchableOpacity style={styles.addDayBtn} onPress={addDay}>
+        <TouchableOpacity
+          style={styles.addDayBtn}
+          onPress={() => addDayToProgram()}
+        >
           <Feather name="plus" size={16} color={theme.colors.textSecondary} />
           <Text style={styles.addDayText}>Добавить день</Text>
         </TouchableOpacity>

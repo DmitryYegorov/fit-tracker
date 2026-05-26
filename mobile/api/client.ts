@@ -1,18 +1,21 @@
+import { useAuthStore } from "@/app/store/authStore";
+
 const BASE_URL = "http://localhost:5001/api/v1";
 
 type RequestOptions = {
   method: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
-  token?: string;
 };
 
-export async function apiRequest(
+export async function apiRequest<T>(
   endpoint: string,
   options: RequestOptions = {
     method: "GET",
   },
-) {
-  const { method, body, token } = options;
+): Promise<T> {
+  const { method = "GET", body } = options;
+
+  const token = useAuthStore.getState().token;
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -25,13 +28,13 @@ export async function apiRequest(
   const res = await fetch(`${BASE_URL}${endpoint}`, {
     method,
     headers,
-    body: JSON.stringify(body),
+    body: body ? JSON.stringify(body) : undefined,
   });
 
   if (!res.ok) {
-    const errorData = await res.json();
-    throw new Error(errorData.message || "API request failed");
+    const err = await res.json();
+    throw new Error(err.error ?? "something went wrong");
   }
 
-  return res;
+  return res.json();
 }
