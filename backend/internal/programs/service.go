@@ -1,9 +1,15 @@
 package programs
 
-import "context"
+import (
+	"context"
+	"errors"
+	handle_errors "fit-tracker/internal/errors"
+	"log/slog"
+)
 
 type ProgramRepositoryInterface interface {
 	CreateProgram(ctx context.Context, input createProgramRecord) (*Program, error)
+	GetProgramDetailsById(ctx context.Context, programId string) (*Program, error)
 }
 
 type programService struct {
@@ -62,4 +68,17 @@ func (s *programService) CreateProgram(ctx context.Context, in createProgramInpu
 	}
 
 	return s.repo.CreateProgram(ctx, record)
+}
+
+func (s *programService) GetProgramDetailsById(ctx context.Context, programId string) (*Program, error) {
+	record, err := s.repo.GetProgramDetailsById(ctx, programId)
+	if err != nil {
+		slog.ErrorContext(ctx, "failed to get program details", "error", err)
+		if errors.Is(err, handle_errors.ErrProgramNotFound) {
+			return nil, handle_errors.NotFound("program not found")
+		}
+		return nil, handle_errors.InternalServerError("failed to get program")
+	}
+
+	return record, nil
 }

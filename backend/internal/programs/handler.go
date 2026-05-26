@@ -6,12 +6,14 @@ import (
 	"net/http"
 
 	"fit-tracker/internal/auth"
+	handle_errors "fit-tracker/internal/errors"
 
 	"github.com/gin-gonic/gin"
 )
 
 type ProgramServiceInterface interface {
 	CreateProgram(ctx context.Context, in createProgramInput) (*Program, error)
+	GetProgramDetailsById(ctx context.Context, programId string) (*Program, error)
 }
 
 type Handler struct {
@@ -45,6 +47,7 @@ type CreateDayExerciseRequest struct {
 
 func (h *Handler) Register(r *gin.RouterGroup) {
 	r.POST("/programs", h.CreateProgram)
+	r.GET("/programs/:id", h.GetProgramDetailsById)
 }
 
 func (h *Handler) CreateProgram(ctx *gin.Context) {
@@ -70,6 +73,17 @@ func (h *Handler) CreateProgram(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusCreated, program)
+}
+
+func (h *Handler) GetProgramDetailsById(ctx *gin.Context) {
+	programId := ctx.Param("id")
+	program, err := h.service.GetProgramDetailsById(ctx.Request.Context(), programId)
+	if err != nil {
+		handle_errors.HandleServiceError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, program)
 }
 
 func mapCreateProgramRequest(userID string, req CreateProgramRequest) createProgramInput {

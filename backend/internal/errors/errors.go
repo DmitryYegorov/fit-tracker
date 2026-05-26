@@ -11,6 +11,8 @@ import (
 var (
 	ErrUserAlreadyExists  = errors.New("user already exists")
 	ErrInvalidCredentials = errors.New("invalid credentials")
+
+	ErrProgramNotFound = errors.New("program not found")
 )
 
 type AppError struct {
@@ -51,7 +53,15 @@ func Conflict(message string) *AppError {
 	}
 }
 
-func handleServiceError(ctx *gin.Context, err error) {
+func NotFound(message string) *AppError {
+	return &AppError{
+		Message:    message,
+		StatusCode: 404,
+		Err:        errors.New(message),
+	}
+}
+
+func HandleServiceError(ctx *gin.Context, err error) {
 	var appErr *AppError
 	if errors.As(err, &appErr) {
 		// Внутренние ошибки логируем с оригинальной причиной
