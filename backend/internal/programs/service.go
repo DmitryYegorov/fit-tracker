@@ -10,6 +10,7 @@ import (
 type ProgramRepositoryInterface interface {
 	CreateProgram(ctx context.Context, input createProgramRecord) (*Program, error)
 	GetProgramDetailsById(ctx context.Context, programId string) (*Program, error)
+	GetUserPrograms(ctx context.Context, userId string) ([]Program, error)
 }
 
 type programService struct {
@@ -81,4 +82,14 @@ func (s *programService) GetProgramDetailsById(ctx context.Context, programId st
 	}
 
 	return record, nil
+}
+
+func (s *programService) GetUserPrograms(ctx context.Context, userId string) ([]Program, error) {
+	records, err := s.repo.GetUserPrograms(ctx, userId)
+	if err != nil {
+		slog.ErrorContext(ctx, "failed to get user programs: userId: %s: %w", userId, err)
+		return nil, handle_errors.InternalServerError(err.Error())
+	}
+
+	return records, nil
 }
