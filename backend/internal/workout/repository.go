@@ -1,0 +1,182 @@
+package workout
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+)
+
+type PostgresRepository struct {
+	db *sql.DB
+}
+
+func NewPostgresRepository(db *sql.DB) *PostgresRepository {
+	return &PostgresRepository{db: db}
+}
+
+func (r *PostgresRepository) GetActiveUserProgram(ctx context.Context, userID string) (*UserProgram, error) {
+	query := `
+		SELECT up.program_id, p.name, up.is_active, p.total_sprints, 
+		       up.current_sprint, up.current_day_number,
+		       (SELECT COUNT(*) FROM program_days pd WHERE pd.program_id = p.id) AS total_days
+		FROM user_programs up
+		JOIN programs p ON p.id = up.program_id
+		WHERE up.user_id = $1 AND up.is_active = true
+		LIMIT 1
+	`
+	var up UserProgram
+	err := r.db.QueryRowContext(ctx, query, userID).Scan(
+		&up.ProgramID, &up.Name, &up.IsActive, &up.TotalSprints,
+		&up.CurrentSprint, &up.CurrentDayNumber, &up.TotalDays,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &up, nil
+}
+
+func (r *PostgresRepository) GetProgramDay(ctx context.Context, programID string, dayNumber int) (*ProgramDay, error) {
+	query := `SELECT id, program_id, day_number FROM program_days WHERE program_id = $1 AND day_number = $2`
+	var pd ProgramDay
+	err := r.db.QueryRowContext(ctx, query, programID, dayNumber).Scan(&pd.ID, &pd.ProgramID, &pd.DayNumber)
+	if err != nil {
+		return nil, err
+	}
+	return &pd, nil
+}
+
+func (r *PostgresRepository) GetExercisesForDay(ctx context.Context, dayID string) ([]ExerciseInDay, error) {
+	query := `
+		SELECT e.id, e.name, e.muscle_group, 
+		       pde.sets_min, pde.sets_max, pde.reps_min, pde.reps_max
+		FROM program_day_exercises pde
+		JOIN exercises e ON e.id = pde.exercise_id
+		WHERE pde.day_id = $1
+		ORDER BY pde.id
+	`
+	rows, err := r.db.QueryContext(ctx, query, dayID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	exercises := []ExerciseInDay{}
+	for rows.Next() {
+		var ex ExerciseInDay
+		if err := rows.Scan(&ex.ExerciseID, &ex.Name, &ex.MuscleGroup, &ex.SetsMin, &ex.SetsMax, &ex.RepsMin, &ex.RepsMax); err != nil {
+			return nil, err
+		}
+		exercises = append(exercises, ex)
+	}
+	return exercises, rows.Err()
+}
+
+func (r *PostgresRepository) CreateSession(ctx context.Context, userID, programID, programDayID string) (*Session, error) {
+	query := `
+		INSERT INTO workout_sessions (user_id, program_id, program_day_id)
+		VALUES ($1, $2, $3)
+		RETURNING id, user_id, program_id, program_day_id, started_at, finished_at
+	`
+	var s Session
+	err := r.db.QueryRowContext(ctx, query, userID, programID, programDayID).Scan(
+		&s.ID, &s.UserID, &s.ProgramID, &s.ProgramDayID, &s.StartedAt, &s.FinishedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
+func (r *PostgresRepository) AddSet(ctx context.Context, set *Set) (*Set, error) {
+	query := `
+		INSERT INTO workout_sets (session_id, exercise_id, set_number, weight, reps, rest_time_seconds)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id, completed_at
+	`
+	err := r.db.QueryRowContext(ctx, query,
+		set.SessionID, set.ExerciseID, set.SetNumber, set.Weight, set.Reps, set.RestTimeSeconds,
+	).Scan(&set.ID, &set.CompletedAt)
+	if err != nil {
+		return nil, err
+	}
+	return set, nil
+}
+
+func (r *PostgresRepository) FinishSession(ctx context.Context, sessionID string) error {
+	query := `UPDATE workout_sessions SET finished_at = now() WHERE id = $1 AND finished_at IS NULL`
+	res, err := r.db.ExecContext(ctx, query, sessionID)
+	if err != nil {
+		return err
+	}
+	rows, _ := res.RowsAffected()
+	if rows == 0 {
+		return fmt.Errorf("session not found or already finished")
+	}
+	return nil
+}
+
+func (r *PostgresRepository) UpdateUserProgramProgress(ctx context.Context, userID, programID string, dayNumber, sprint int) error {
+	query := `UPDATE user_programs SET current_day_number = $1, current_sprint = $2 WHERE user_id = $3 AND program_id = $4`
+	_, err := r.db.ExecContext(ctx, query, dayNumber, sprint, userID, programID)
+	return err
+}
+
+func (r *PostgresRepository) GetUserPrograms(ctx context.Context, userID string) ([]UserProgram, error) {
+	query := `
+		SELECT up.program_id, p.name, up.is_active, p.total_sprints,
+		       up.current_sprint, up.current_day_number,
+		       (SELECT COUNT(*) FROM program_days pd WHERE pd.program_id = p.id) AS total_days
+		FROM user_programs up
+		JOIN programs p ON p.id = up.program_id
+		WHERE up.user_id = $1
+		ORDER BY up.is_active DESC, p.name
+	`
+	rows, err := r.db.QueryContext(ctx, query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	programs := []UserProgram{}
+	for rows.Next() {
+		var up UserProgram
+		if err := rows.Scan(&up.ProgramID, &up.Name, &up.IsActive, &up.TotalSprints,
+			&up.CurrentSprint, &up.CurrentDayNumber, &up.TotalDays); err != nil {
+			return nil, err
+		}
+		programs = append(programs, up)
+	}
+	return programs, rows.Err()
+}
+
+func (r *PostgresRepository) ActivateUserProgram(ctx context.Context, userID, programID string) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	_, err = tx.ExecContext(ctx, `UPDATE user_programs SET is_active = false WHERE user_id = $1`, userID)
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.ExecContext(ctx, `UPDATE user_programs SET is_active = true WHERE user_id = $1 AND program_id = $2`, userID, programID)
+	if err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (r *PostgresRepository) GetSessionByID(ctx context.Context, sessionID string) (*Session, error) {
+	query := `SELECT id, user_id, program_id, program_day_id, started_at, finished_at FROM workout_sessions WHERE id = $1`
+	var s Session
+	err := r.db.QueryRowContext(ctx, query, sessionID).Scan(
+		&s.ID, &s.UserID, &s.ProgramID, &s.ProgramDayID, &s.StartedAt, &s.FinishedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
+}

@@ -1,0 +1,126 @@
+package workout
+
+import (
+	"context"
+	"net/http"
+
+	"fit-tracker/internal/auth"
+
+	"github.com/gin-gonic/gin"
+)
+
+type ServiceInterface interface {
+	StartSession(ctx context.Context, userID string) (*StartSessionResponse, error)
+	AddSet(ctx context.Context, userID, sessionID string, req AddSetRequest) (*Set, error)
+	FinishSession(ctx context.Context, userID, sessionID string) error
+	GetUserPrograms(ctx context.Context, userID string) ([]UserProgram, error)
+	ActivateProgram(ctx context.Context, userID, programID string) error
+}
+
+type Handler struct {
+	service ServiceInterface
+}
+
+func NewHandler(service ServiceInterface) *Handler {
+	return &Handler{service: service}
+}
+
+func (h *Handler) Register(r *gin.RouterGroup) {
+	workout := r.Group("/workout")
+	{
+		workout.GET("/programs", h.GetUserPrograms)
+		workout.POST("/programs/:program_id/activate", h.ActivateProgram)
+		workout.POST("/sessions/start", h.StartSession)
+		workout.POST("/sessions/:id/sets", h.AddSet)
+		workout.POST("/sessions/:id/finish", h.FinishSession)
+	}
+}
+
+func (h *Handler) GetUserPrograms(ctx *gin.Context) {
+	userID, ok := auth.GetUserIDFromContext(ctx)
+	if !ok {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	programs, err := h.service.GetUserPrograms(ctx.Request.Context(), userID)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, programs)
+}
+
+func (h *Handler) ActivateProgram(ctx *gin.Context) {
+	userID, ok := auth.GetUserIDFromContext(ctx)
+	if !ok {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	programID := ctx.Param("program_id")
+	if err := h.service.ActivateProgram(ctx.Request.Context(), userID, programID); err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"status": "activated"})
+}
+
+func (h *Handler) StartSession(ctx *gin.Context) {
+	userID, ok := auth.GetUserIDFromContext(ctx)
+	if !ok {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	resp, err := h.service.StartSession(ctx.Request.Context(), userID)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, resp)
+}
+
+func (h *Handler) AddSet(ctx *gin.Context) {
+	userID, ok := auth.GetUserIDFromContext(ctx)
+	if !ok {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	sessionID := ctx.Param("id")
+
+	var req AddSetRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	set, err := h.service.AddSet(ctx.Request.Context(), userID, sessionID, req)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusCreated, set)
+}
+
+func (h *Handler) FinishSession(ctx *gin.Context) {
+	userID, ok := auth.GetUserIDFromContext(ctx)
+	if !ok {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	sessionID := ctx.Param("id")
+
+	if err := h.service.FinishSession(ctx.Request.Context(), userID, sessionID); err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"status": "finished"})
+}

@@ -8,6 +8,7 @@ import (
 	"fit-tracker/internal/exercises"
 	"fit-tracker/internal/migrator"
 	"fit-tracker/internal/programs"
+	"fit-tracker/internal/workout"
 	"fmt"
 	"log/slog"
 	"os"
@@ -35,7 +36,7 @@ func main() {
 	}
 	defer db.Close()
 
-	// запускаем миграции
+	// run migrations
 	if err := migrator.Run(db); err != nil {
 		slog.Error("cannot run migrator", slog.Any("err", err))
 		os.Exit(1)
@@ -53,6 +54,10 @@ func main() {
 	exercisesService := exercises.NewExercisesService(exercisesRepo)
 	exercisesHandler := exercises.NewExercisesHandler(exercisesService)
 
+	workoutRepo := workout.NewPostgresRepository(db)
+	workoutService := workout.NewService(workoutRepo)
+	workoutHandler := workout.NewHandler(workoutService)
+
 	r := gin.Default()
 
 	r.Use(cors.New(cors.Config{
@@ -64,20 +69,21 @@ func main() {
 		MaxAge:           12 * time.Hour,
 	}))
 
-	// регистрируем роуты
-	api := r.Group("/api/v1/auth")
-	authHandler.Register(api)
+	apiV1 := r.Group("/api/v1")
 
-	protected := r.Group("/api/v1")
-	protected.Use(authHandler.AuthMiddleware())
+	// Публичные ручки v1 (без авторизации)
+	authHandler.Register(apiV1.Group("/auth"))
 
-	programsHandler.Register(protected)
-	exercisesHandler.Register(protected)
+	// Защищенные ручки v1 (с авторизацией)
+	protectedV1 := apiV1.Group("")
+	protectedV1.Use(authHandler.AuthMiddleware())
 
-	// 1. сначала логируем, потом запускаем
+	programsHandler.Register(protectedV1)
+	exercisesHandler.Register(protectedV1)
+	workoutHandler.Register(protectedV1)
+
 	slog.Info("server starting", slog.String("addr", cfg.Port))
 
-	// 2. правильный addr для r.Run
 	if err := r.Run(":" + cfg.Port); err != nil {
 		slog.Error("error when server is running", slog.Any("err", err))
 		os.Exit(1)
