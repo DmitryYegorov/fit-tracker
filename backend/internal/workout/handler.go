@@ -2,9 +2,11 @@ package workout
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"fit-tracker/internal/auth"
+	handle_errors "fit-tracker/internal/errors"
 
 	"github.com/gin-gonic/gin"
 )
@@ -36,6 +38,16 @@ func (h *Handler) Register(r *gin.RouterGroup) {
 	}
 }
 
+// handleError проверяет, является ли ошибка AppError, и отдает правильный статус.
+func handleError(ctx *gin.Context, err error) {
+	var appErr *handle_errors.AppError
+	if errors.As(err, &appErr) {
+		ctx.JSON(appErr.StatusCode, gin.H{"error": appErr.Message})
+		return
+	}
+	ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+}
+
 func (h *Handler) GetUserPrograms(ctx *gin.Context) {
 	userID, ok := auth.GetUserIDFromContext(ctx)
 	if !ok {
@@ -45,7 +57,7 @@ func (h *Handler) GetUserPrograms(ctx *gin.Context) {
 
 	programs, err := h.service.GetUserPrograms(ctx.Request.Context(), userID)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		handleError(ctx, err)
 		return
 	}
 
@@ -61,7 +73,7 @@ func (h *Handler) ActivateProgram(ctx *gin.Context) {
 
 	programID := ctx.Param("program_id")
 	if err := h.service.ActivateProgram(ctx.Request.Context(), userID, programID); err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		handleError(ctx, err)
 		return
 	}
 
@@ -77,7 +89,7 @@ func (h *Handler) StartSession(ctx *gin.Context) {
 
 	resp, err := h.service.StartSession(ctx.Request.Context(), userID)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		handleError(ctx, err) // <-- Теперь вернет 400, если нет программы
 		return
 	}
 
@@ -101,7 +113,7 @@ func (h *Handler) AddSet(ctx *gin.Context) {
 
 	set, err := h.service.AddSet(ctx.Request.Context(), userID, sessionID, req)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		handleError(ctx, err)
 		return
 	}
 
@@ -118,7 +130,7 @@ func (h *Handler) FinishSession(ctx *gin.Context) {
 	sessionID := ctx.Param("id")
 
 	if err := h.service.FinishSession(ctx.Request.Context(), userID, sessionID); err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		handleError(ctx, err)
 		return
 	}
 

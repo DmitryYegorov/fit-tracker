@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log/slog"
 
 	handle_errors "fit-tracker/internal/errors"
 )
@@ -35,21 +36,33 @@ func (s *Service) StartSession(ctx context.Context, userID string) (*StartSessio
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, handle_errors.BadRequest("no active program")
 		}
+		slog.ErrorContext(ctx, "failed to get active program", "err", err, "user_id", userID)
 		return nil, handle_errors.InternalServerError("failed to get active program")
 	}
 
 	pd, err := s.repo.GetProgramDay(ctx, up.ProgramID, up.CurrentDayNumber)
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			slog.WarnContext(ctx, "program day not found", "program_id", up.ProgramID, "day_number", up.CurrentDayNumber)
+			return nil, handle_errors.BadRequest("program day not found")
+		}
+		slog.ErrorContext(ctx, "failed to get program day", "err", err, "program_id", up.ProgramID, "day_number", up.CurrentDayNumber)
 		return nil, handle_errors.InternalServerError("failed to get program day")
 	}
 
 	exercises, err := s.repo.GetExercisesForDay(ctx, pd.ID)
 	if err != nil {
+		slog.ErrorContext(ctx, "failed to get exercises", "err", err, "day_id", pd.ID)
 		return nil, handle_errors.InternalServerError("failed to get exercises")
+	}
+	if len(exercises) == 0 {
+		slog.WarnContext(ctx, "no exercises in program day", "day_id", pd.ID)
+		return nil, handle_errors.BadRequest("no exercises in this day")
 	}
 
 	session, err := s.repo.CreateSession(ctx, userID, up.ProgramID, pd.ID)
 	if err != nil {
+		slog.ErrorContext(ctx, "failed to create session", "err", err, "user_id", userID)
 		return nil, handle_errors.InternalServerError("failed to create session")
 	}
 
@@ -64,7 +77,11 @@ func (s *Service) StartSession(ctx context.Context, userID string) (*StartSessio
 func (s *Service) AddSet(ctx context.Context, userID, sessionID string, req AddSetRequest) (*Set, error) {
 	session, err := s.repo.GetSessionByID(ctx, sessionID)
 	if err != nil {
-		return nil, handle_errors.NotFound("session not found")
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, handle_errors.NotFound("session not found")
+		}
+		slog.ErrorContext(ctx, "failed to get session", "err", err, "session_id", sessionID)
+		return nil, handle_errors.InternalServerError("failed to get session")
 	}
 	if session.UserID != userID {
 		return nil, handle_errors.Unauthorized("access denied")
@@ -84,6 +101,7 @@ func (s *Service) AddSet(ctx context.Context, userID, sessionID string, req AddS
 
 	result, err := s.repo.AddSet(ctx, set)
 	if err != nil {
+		slog.ErrorContext(ctx, "failed to add set", "err", err, "session_id", sessionID)
 		return nil, handle_errors.InternalServerError("failed to add set")
 	}
 	return result, nil
@@ -92,7 +110,11 @@ func (s *Service) AddSet(ctx context.Context, userID, sessionID string, req AddS
 func (s *Service) FinishSession(ctx context.Context, userID, sessionID string) error {
 	session, err := s.repo.GetSessionByID(ctx, sessionID)
 	if err != nil {
-		return handle_errors.NotFound("session not found")
+		if errors.Is(err, sql.ErrNoRows) {
+			return handle_errors.NotFound("session not found")
+		}
+		slog.ErrorContext(ctx, "failed to get session", "err", err, "session_id", sessionID)
+		return handle_errors.InternalServerError("failed to get session")
 	}
 	if session.UserID != userID {
 		return handle_errors.Unauthorized("access denied")
@@ -102,6 +124,7 @@ func (s *Service) FinishSession(ctx context.Context, userID, sessionID string) e
 	}
 
 	if err := s.repo.FinishSession(ctx, sessionID); err != nil {
+		slog.ErrorContext(ctx, "failed to finish session", "err", err, "session_id", sessionID)
 		return handle_errors.InternalServerError("failed to finish session")
 	}
 
@@ -111,6 +134,7 @@ func (s *Service) FinishSession(ctx context.Context, userID, sessionID string) e
 
 	up, err := s.repo.GetActiveUserProgram(ctx, userID)
 	if err != nil {
+		slog.WarnContext(ctx, "failed to get active program after finish, progress not updated", "err", err, "user_id", userID)
 		return nil
 	}
 
@@ -127,13 +151,17 @@ func (s *Service) FinishSession(ctx context.Context, userID, sessionID string) e
 		nextDay = up.TotalDays
 	}
 
-	_ = s.repo.UpdateUserProgramProgress(ctx, userID, up.ProgramID, nextDay, nextSprint)
+	if err := s.repo.UpdateUserProgramProgress(ctx, userID, up.ProgramID, nextDay, nextSprint); err != nil {
+		slog.ErrorContext(ctx, "failed to update program progress", "err", err, "user_id", userID, "program_id", up.ProgramID)
+	}
+
 	return nil
 }
 
 func (s *Service) GetUserPrograms(ctx context.Context, userID string) ([]UserProgram, error) {
 	programs, err := s.repo.GetUserPrograms(ctx, userID)
 	if err != nil {
+		slog.ErrorContext(ctx, "failed to get user programs", "err", err, "user_id", userID)
 		return nil, handle_errors.InternalServerError("failed to get programs")
 	}
 	return programs, nil
@@ -141,6 +169,7 @@ func (s *Service) GetUserPrograms(ctx context.Context, userID string) ([]UserPro
 
 func (s *Service) ActivateProgram(ctx context.Context, userID, programID string) error {
 	if err := s.repo.ActivateUserProgram(ctx, userID, programID); err != nil {
+		slog.ErrorContext(ctx, "failed to activate program", "err", err, "user_id", userID, "program_id", programID)
 		return handle_errors.InternalServerError("failed to activate program")
 	}
 	return nil
