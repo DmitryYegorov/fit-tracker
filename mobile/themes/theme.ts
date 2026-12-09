@@ -14,22 +14,27 @@ export const darkTheme = {
     successBackground: "#0d1f15",
   },
   spacing: {
-    xs: 8,
-    sm: 14,
-    md: 16,
-    lg: 24,
-    xl: 36,
+    xxs: 2,
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 24,
+    xxl: 32,
   },
-  fontSize: {
-    body: 14,
-    input: 16,
-    h2: 16, // subtitle
-    h1: 32,
-    icon: 24,
+  typography: {
+    caption: { fontSize: 13, lineHeight: 18 },
+    body: { fontSize: 16, lineHeight: 22 },
+    input: { fontSize: 16, lineHeight: 22 },
+    h2: { fontSize: 18, lineHeight: 24 },
+    h1: { fontSize: 28, lineHeight: 34 },
+    title: { fontSize: 34, lineHeight: 40 },
   },
   borderRadius: {
+    sm: 4,
     input: 10,
     button: 10,
+    round: 999,
   },
 };
 

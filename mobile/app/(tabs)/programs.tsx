@@ -35,7 +35,7 @@ export default function ProgramsScreen() {
             <Text style={styles.title}>Программы</Text>
             <Text style={styles.subtitle}>1 активная</Text>
           </View>
-          <TouchableOpacity style={styles.addBtn}>
+          <TouchableOpacity style={styles.addBtn} onPress={handleCreateProgram}>
             <Feather name="plus" size={18} color={theme.colors.accent} />
           </TouchableOpacity>
         </View>
@@ -53,7 +53,9 @@ export default function ProgramsScreen() {
             />
           ))
         ) : (
-          <Text>Создайте свою первую программу тренивроко</Text>
+          <Text style={styles.emptyText}>
+            Создайте свою первую программу тренировок
+          </Text>
         )}
 
         {/* Добавить */}
@@ -81,35 +83,41 @@ const getStyles = (theme: Theme) =>
       paddingBottom: theme.spacing.sm,
     },
     title: {
-      fontSize: theme.fontSize.h1,
+      ...theme.typography.h1,
       fontWeight: "600",
       color: theme.colors.textPrimary,
     },
     subtitle: {
-      fontSize: theme.fontSize.body,
+      ...theme.typography.body,
       color: theme.colors.textSecondary,
-      marginTop: 2,
+      marginTop: theme.spacing.xxs,
     },
     addBtn: {
       width: 36,
       height: 36,
-      borderRadius: 10,
+      borderRadius: theme.borderRadius.input,
       backgroundColor: theme.colors.inputBackground,
       alignItems: "center",
       justifyContent: "center",
     },
     sectionLabel: {
-      fontSize: 11,
+      ...theme.typography.caption,
       color: theme.colors.textSecondary,
       paddingHorizontal: theme.spacing.lg,
       paddingBottom: theme.spacing.xs,
       letterSpacing: 0.5,
     },
+    emptyText: {
+      ...theme.typography.body,
+      color: theme.colors.textSecondary,
+      paddingHorizontal: theme.spacing.lg,
+      marginBottom: theme.spacing.md,
+    },
     addCard: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
+      gap: theme.spacing.sm,
       marginHorizontal: theme.spacing.lg,
       marginTop: theme.spacing.xs,
       borderWidth: 1,
@@ -119,7 +127,7 @@ const getStyles = (theme: Theme) =>
       padding: theme.spacing.sm,
     },
     addCardText: {
-      fontSize: theme.fontSize.body,
+      ...theme.typography.body,
       color: theme.colors.textSecondary,
     },
   });

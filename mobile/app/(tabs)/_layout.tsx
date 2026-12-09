@@ -24,7 +24,6 @@ export default function TabsLayout() {
         tabBarLabelStyle: styles.tabBarLabel,
         tabBarActiveTintColor: theme.colors.accent,
         tabBarInactiveTintColor: theme.colors.textSecondary,
-        tabBarIconStyle: { fontSize: theme.fontSize.icon },
       }}
     >
       <Tabs.Screen
@@ -32,7 +31,7 @@ export default function TabsLayout() {
         options={{
           title: "Главная",
           tabBarIcon: ({ color, size }) => (
-            <Feather name="home" size={size} color={color} />
+            <Feather name="home" size={size} color={color as string} />
           ),
         }}
       />
@@ -41,7 +40,7 @@ export default function TabsLayout() {
         options={{
           title: "Программы",
           tabBarIcon: ({ color, size }) => (
-            <Feather name="list" size={size} color={color} />
+            <Feather name="list" size={size} color={color as string} />
           ),
         }}
       />
@@ -50,7 +49,7 @@ export default function TabsLayout() {
         options={{
           title: "Прогресс",
           tabBarIcon: ({ color, size }) => (
-            <Feather name="bar-chart" size={size} color={color} />
+            <Feather name="bar-chart" size={size} color={color as string} />
           ),
         }}
       />
@@ -59,7 +58,7 @@ export default function TabsLayout() {
         options={{
           title: "Профиль",
           tabBarIcon: ({ color, size }) => (
-            <Feather name="user" size={size} color={color} />
+            <Feather name="user" size={size} color={color as string} />
           ),
         }}
       />
@@ -72,10 +71,10 @@ const getStyles = (theme: Theme) =>
     tabBar: {
       backgroundColor: theme.colors.background,
       borderTopColor: theme.colors.border,
-      paddingBottom: 8,
-      paddingTop: 4,
+      paddingBottom: theme.spacing.sm,
+      paddingTop: theme.spacing.xs,
     },
     tabBarLabel: {
-      fontSize: theme.fontSize.body - 2,
+      ...theme.typography.caption,
     },
   });

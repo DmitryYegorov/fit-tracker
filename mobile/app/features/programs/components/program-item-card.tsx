@@ -25,20 +25,20 @@ export function ProgramItemCard({
     <TouchableOpacity
       style={[
         styles.container,
-        status === "archived" ? styles.programCardArchive : {},
+        status === "archived" && styles.programCardArchive,
       ]}
     >
       <View style={styles.header}>
         <Text
           style={[
             styles.programName,
-            status === "archived" ? styles.programNameArchive : {},
+            status === "archived" && styles.programNameArchive,
           ]}
         >
           {title}
         </Text>
         <Badge
-          text="идет"
+          text={statusLabel}
           style={status === "active" ? "active" : "archived"}
         />
       </View>
@@ -63,21 +63,22 @@ const getStyles = (theme: Theme) =>
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "flex-start",
-      marginBottom: 4,
+      marginBottom: theme.spacing.xs,
     },
     programName: {
-      fontSize: theme.fontSize.h2,
+      ...theme.typography.h2,
       fontWeight: "500",
       color: theme.colors.textPrimary,
       flex: 1,
+      marginRight: theme.spacing.sm,
     },
     programMeta: {
-      fontSize: 12,
+      ...theme.typography.caption,
       color: theme.colors.textSecondary,
-      marginBottom: 4,
+      marginBottom: theme.spacing.xs,
     },
     programWeek: {
-      fontSize: 12,
+      ...theme.typography.caption,
       color: theme.colors.textSecondary,
     },
     programCardArchive: {

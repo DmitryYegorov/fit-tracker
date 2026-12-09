@@ -29,7 +29,6 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Статы */}
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <Text style={styles.statVal}>12</Text>
@@ -45,7 +44,6 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Программа */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Программа</Text>
           <Text style={styles.sectionLink}>Все →</Text>
@@ -61,12 +59,10 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Кнопка старта */}
         <TouchableOpacity style={styles.startBtn}>
           <Text style={styles.startBtnText}>Начать тренировку</Text>
         </TouchableOpacity>
 
-        {/* Последние */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Последние</Text>
           <Text style={styles.sectionLink}>Все →</Text>
@@ -100,18 +96,18 @@ const getStyles = (t: Theme) =>
       paddingBottom: t.spacing.sm,
     },
     greeting: {
-      fontSize: t.fontSize.body,
+      ...t.typography.body,
       color: t.colors.textSecondary,
     },
     name: {
-      fontSize: t.fontSize.h1,
+      ...t.typography.h1,
       fontWeight: "600",
       color: t.colors.textPrimary,
     },
     avatar: {
       width: 40,
       height: 40,
-      borderRadius: 20,
+      borderRadius: t.borderRadius.round,
       backgroundColor: t.colors.buttonBackground,
       alignItems: "center",
       justifyContent: "center",
@@ -119,11 +115,11 @@ const getStyles = (t: Theme) =>
     avatarText: {
       color: "#e9d5ff",
       fontWeight: "500",
-      fontSize: t.fontSize.body,
+      ...t.typography.body,
     },
     statsRow: {
       flexDirection: "row",
-      gap: 8,
+      gap: t.spacing.sm,
       paddingHorizontal: t.spacing.lg,
       paddingBottom: t.spacing.sm,
     },
@@ -134,14 +130,14 @@ const getStyles = (t: Theme) =>
       padding: t.spacing.sm,
     },
     statVal: {
-      fontSize: 20,
+      ...t.typography.h2,
       fontWeight: "500",
       color: t.colors.textPrimary,
     },
     statLbl: {
-      fontSize: 11,
+      ...t.typography.caption,
       color: t.colors.textSecondary,
-      marginTop: 2,
+      marginTop: t.spacing.xxs,
     },
     sectionHeader: {
       flexDirection: "row",
@@ -151,12 +147,12 @@ const getStyles = (t: Theme) =>
       paddingVertical: t.spacing.xs,
     },
     sectionTitle: {
-      fontSize: t.fontSize.h2,
+      ...t.typography.h2,
       fontWeight: "500",
       color: t.colors.textPrimary,
     },
     sectionLink: {
-      fontSize: t.fontSize.body,
+      ...t.typography.body,
       color: t.colors.accent,
     },
     programCard: {
@@ -169,24 +165,24 @@ const getStyles = (t: Theme) =>
     },
     programTag: {
       backgroundColor: "#2e1a5e",
-      borderRadius: 4,
-      paddingHorizontal: 8,
-      paddingVertical: 2,
+      borderRadius: t.borderRadius.sm,
+      paddingHorizontal: t.spacing.sm,
+      paddingVertical: t.spacing.xxs,
       alignSelf: "flex-start",
-      marginBottom: 6,
+      marginBottom: t.spacing.xs,
     },
     programTagText: {
-      fontSize: 11,
+      ...t.typography.caption,
       color: t.colors.accent,
     },
     programName: {
-      fontSize: t.fontSize.h2,
+      ...t.typography.h2,
       fontWeight: "500",
       color: t.colors.textPrimary,
-      marginBottom: 2,
+      marginBottom: t.spacing.xxs,
     },
     programMeta: {
-      fontSize: 12,
+      ...t.typography.caption,
       color: t.colors.textSecondary,
     },
     progressBg: {
@@ -210,8 +206,8 @@ const getStyles = (t: Theme) =>
       alignItems: "center",
     },
     startBtnText: {
+      ...t.typography.body,
       color: t.colors.textPrimary,
-      fontSize: t.fontSize.body,
       fontWeight: "500",
     },
     lastList: {
@@ -225,15 +221,15 @@ const getStyles = (t: Theme) =>
       justifyContent: "space-between",
       alignItems: "center",
       paddingVertical: t.spacing.sm,
-      borderBottomWidth: 0.5,
-      borderBottomColor: "#1c1c1c",
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: t.colors.borderDashed,
     },
     lastExName: {
-      fontSize: t.fontSize.body,
+      ...t.typography.body,
       color: t.colors.textPrimary,
     },
     lastExResult: {
-      fontSize: 13,
+      ...t.typography.caption,
       color: t.colors.accent,
     },
   });

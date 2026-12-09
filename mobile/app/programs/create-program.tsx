@@ -8,14 +8,12 @@ import {
   FlatList,
 } from "react-native";
 import { router } from "expo-router";
-import { useState } from "react";
 import Feather from "@expo/vector-icons/Feather";
 import { useTheme } from "@/themes/theme-context";
 import { Theme } from "@/themes/theme";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useProgramStore } from "../store/programStore";
 import { ExerciseRowItem } from "../features/programs/components/exercise-row-item";
-import { create } from "zustand";
 import { useCreateProgram } from "@/hooks/usePrograms";
 
 export default function CreateProgramScreen() {
@@ -26,7 +24,6 @@ export default function CreateProgramScreen() {
     addDayToProgram,
     selectDay,
     removeExerciseFromDay,
-    updateExerciseInDay,
     updateProgramEntityName,
     updateProgramEntityDescription,
     programEntity,
@@ -41,7 +38,6 @@ export default function CreateProgramScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Хедер */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconBtn} onPress={() => router.back()}>
           <Feather name="x" size={18} color={theme.colors.textSecondary} />
@@ -55,7 +51,6 @@ export default function CreateProgramScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Название */}
         <Text style={styles.fieldLabel}>Название</Text>
         <TextInput
           style={styles.input}
@@ -65,7 +60,6 @@ export default function CreateProgramScreen() {
           onChangeText={updateProgramEntityName}
         />
 
-        {/* Заметки */}
         <Text style={styles.fieldLabel}>Заметки</Text>
         <TextInput
           style={[styles.input, styles.inputMultiline]}
@@ -77,7 +71,6 @@ export default function CreateProgramScreen() {
           numberOfLines={3}
         />
 
-        {/* Дни */}
         <Text style={styles.sectionLabel}>ДНИ ТРЕНИРОВОК</Text>
 
         {programEntity?.days.map((day) => (
@@ -106,33 +99,23 @@ export default function CreateProgramScreen() {
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => (
                 <ExerciseRowItem
-                  key={item.id}
                   name={item.name}
                   tag={item.muscleGroup}
-                  showForm
-                  setsMin={item.setsMin}
-                  setsMax={item.setsMax}
-                  repsMin={item.repsMin}
-                  repsMax={item.repsMax}
-                  onChangeSetsMin={(val) =>
-                    updateExerciseInDay(day.id, item.id, { setsMin: val })
-                  }
-                  onChangeSetsMax={(val) =>
-                    updateExerciseInDay(day.id, item.id, { setsMax: val })
-                  }
-                  onChangeRepsMin={(val) =>
-                    updateExerciseInDay(day.id, item.id, { repsMin: val })
-                  }
-                  onChangeRepsMax={(val) =>
-                    updateExerciseInDay(day.id, item.id, { repsMax: val })
-                  }
+                  sets={item.setsMin}
+                  reps={item.repsMin}
+                  onPressSetsReps={() => {
+                    // TBD open modal/bottom sheet
+                  }}
                   ActionComponent={() => (
-                    <Feather
-                      name="x-circle"
-                      size={18}
-                      color={theme.colors.textSecondary}
+                    <TouchableOpacity
                       onPress={() => removeExerciseFromDay(day.id, item.id)}
-                    />
+                    >
+                      <Feather
+                        name="x-circle"
+                        size={18}
+                        color={theme.colors.textSecondary}
+                      />
+                    </TouchableOpacity>
                   )}
                 />
               )}
@@ -152,7 +135,6 @@ export default function CreateProgramScreen() {
           </View>
         ))}
 
-        {/* Добавить день */}
         <TouchableOpacity
           style={styles.addDayBtn}
           onPress={() => addDayToProgram()}
@@ -180,12 +162,12 @@ const getStyles = (theme: Theme) =>
       paddingBottom: theme.spacing.sm,
     },
     title: {
-      fontSize: theme.fontSize.h2,
+      ...theme.typography.h2,
       fontWeight: "500",
       color: theme.colors.textPrimary,
     },
     saveBtn: {
-      fontSize: theme.fontSize.body,
+      ...theme.typography.body,
       color: theme.colors.accent,
       fontWeight: "500",
     },
@@ -198,7 +180,7 @@ const getStyles = (theme: Theme) =>
       justifyContent: "center",
     },
     fieldLabel: {
-      fontSize: theme.fontSize.body,
+      ...theme.typography.body,
       color: theme.colors.textSecondary,
       paddingHorizontal: theme.spacing.lg,
       marginBottom: theme.spacing.xs,
@@ -209,7 +191,7 @@ const getStyles = (theme: Theme) =>
       backgroundColor: theme.colors.inputBackground,
       borderRadius: theme.borderRadius.input,
       padding: theme.spacing.sm,
-      fontSize: theme.fontSize.input,
+      ...theme.typography.input,
       color: theme.colors.textPrimary,
     },
     inputMultiline: {
@@ -217,7 +199,7 @@ const getStyles = (theme: Theme) =>
       textAlignVertical: "top",
     },
     sectionLabel: {
-      fontSize: 11,
+      ...theme.typography.caption,
       color: theme.colors.textSecondary,
       paddingHorizontal: theme.spacing.lg,
       marginTop: theme.spacing.lg,
@@ -239,7 +221,7 @@ const getStyles = (theme: Theme) =>
       backgroundColor: theme.colors.borderDashed,
     },
     dayTitle: {
-      fontSize: theme.fontSize.h2,
+      ...theme.typography.h2,
       fontWeight: "500",
       color: theme.colors.textPrimary,
     },
@@ -254,7 +236,7 @@ const getStyles = (theme: Theme) =>
       padding: theme.spacing.sm,
     },
     addExerciseText: {
-      fontSize: theme.fontSize.body,
+      ...theme.typography.body,
       color: theme.colors.textSecondary,
     },
     addDayBtn: {
@@ -272,7 +254,7 @@ const getStyles = (theme: Theme) =>
       padding: theme.spacing.sm,
     },
     addDayText: {
-      fontSize: theme.fontSize.body,
+      ...theme.typography.body,
       color: theme.colors.textSecondary,
     },
   });

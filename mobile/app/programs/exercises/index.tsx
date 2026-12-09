@@ -11,27 +11,10 @@ import { useState } from "react";
 import Feather from "@expo/vector-icons/Feather";
 import { useTheme } from "@/themes/theme-context";
 import { Theme } from "@/themes/theme";
-import { useProgramStore, Exercise } from "../../store/programStore";
+import { useProgramStore } from "../../store/programStore";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useExercises } from "@/hooks/useExercises";
 import { ExerciseRowItem } from "@/app/features/programs/components/exercise-row-item";
-import { getUniqueId } from "@/shared/utils/get-unique-id";
-import { EXERCISE } from "@/shared/constants/entities-types";
-import { push } from "expo-router/build/global-state/routing";
-import { get } from "react-native/Libraries/TurboModule/TurboModuleRegistry";
-
-const MOCK_EXERCISES: Exercise[] = [
-  // { id: "1", name: "Жим лёжа", muscleGroup: "Грудь · Трицепс" },
-  { id: "2", name: "Бабочка в тренажере", muscleGroup: "Грудь" },
-  { id: "3", name: "Тяга верхнего блока", muscleGroup: "Спина · Бицепс" },
-  { id: "4", name: "Тяга горизонтальная", muscleGroup: "Спина" },
-  { id: "5", name: "Приседания", muscleGroup: "Ноги · Ягодичные" },
-  { id: "6", name: "Разгибания голени", muscleGroup: "Ноги" },
-  { id: "7", name: "Жим гантелей сидя", muscleGroup: "Плечи · Трицепс" },
-  { id: "8", name: "Махи с гантелями", muscleGroup: "Плечи" },
-  { id: "9", name: "Сгибание бицепса", muscleGroup: "Бицепс" },
-  { id: "10", name: "Разгибание трицепса", muscleGroup: "Трицепс" },
-];
 
 const MUSCLE_GROUPS = [
   "Все",
@@ -50,22 +33,16 @@ export default function ExercisesScreen() {
   const [search, setSearch] = useState("");
   const [activeGroup, setActiveGroup] = useState("Все");
 
-  const {
-    addExerciseToSelectedDay,
-    getSelectedExercisesIds,
-    selectedExerciseIds,
-    selectedDayId,
-  } = useProgramStore();
+  const { addExerciseToSelectedDay, selectedExerciseIds, selectedDayId } =
+    useProgramStore();
 
   const isSelected = (id: string) =>
     selectedExerciseIds[selectedDayId!]?.includes(id);
 
   const { data: exercises = [] } = useExercises();
 
-  console.log(getSelectedExercisesIds());
   return (
     <SafeAreaView style={styles.container}>
-      {/* Хедер */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconBtn} onPress={() => router.back()}>
           <Feather
@@ -80,7 +57,6 @@ export default function ExercisesScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Поиск */}
       <View style={styles.searchRow}>
         <Feather name="search" size={16} color={theme.colors.textSecondary} />
         <TextInput
@@ -92,7 +68,6 @@ export default function ExercisesScreen() {
         />
       </View>
 
-      {/* Фильтр по группе мышц */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -116,30 +91,30 @@ export default function ExercisesScreen() {
         ))}
       </ScrollView>
 
-      {/* Список упражнений */}
       <ScrollView showsVerticalScrollIndicator={false}>
         {exercises.map((exercise) => (
           <ExerciseRowItem
             key={exercise.id}
             name={exercise.name}
             tag={exercise.muscleGroup}
-            selected={isSelected(exercise.id)}
             ActionComponent={() => (
-              <Feather
-                name={isSelected(exercise.id) ? "check" : "plus"}
-                size={14}
-                color={
-                  isSelected(exercise.id)
-                    ? theme.colors.success
-                    : theme.colors.accent
-                }
+              <TouchableOpacity
                 onPress={() => addExerciseToSelectedDay(exercise)}
-              />
+              >
+                <Feather
+                  name={isSelected(exercise.id) ? "check" : "plus"}
+                  size={16}
+                  color={
+                    isSelected(exercise.id)
+                      ? theme.colors.success
+                      : theme.colors.accent
+                  }
+                />
+              </TouchableOpacity>
             )}
           />
         ))}
 
-        {/* Создать своё */}
         <TouchableOpacity style={styles.createOwnBtn}>
           <Feather name="edit-2" size={14} color={theme.colors.textSecondary} />
           <Text style={styles.createOwnText}>Создать своё упражнение</Text>
@@ -164,12 +139,12 @@ const getStyles = (theme: Theme) =>
       paddingBottom: theme.spacing.sm,
     },
     title: {
-      fontSize: theme.fontSize.h2,
+      ...theme.typography.h2,
       fontWeight: "500",
       color: theme.colors.textPrimary,
     },
     doneBtn: {
-      fontSize: theme.fontSize.body,
+      ...theme.typography.body,
       color: theme.colors.accent,
       fontWeight: "500",
     },
@@ -193,44 +168,33 @@ const getStyles = (theme: Theme) =>
     },
     searchInput: {
       flex: 1,
-      fontSize: theme.fontSize.body,
+      ...theme.typography.body,
       color: theme.colors.textPrimary,
       paddingVertical: theme.spacing.sm,
     },
     chipsRow: {
-      height: 38,
       paddingHorizontal: theme.spacing.lg,
       gap: theme.spacing.xs,
       paddingBottom: theme.spacing.sm,
     },
     chip: {
       paddingHorizontal: theme.spacing.sm,
-      paddingVertical: 4,
-      borderRadius: 20,
-      borderWidth: 0.5,
+      paddingVertical: theme.spacing.xs,
+      borderRadius: theme.borderRadius.round,
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderDashed,
+      alignSelf: "flex-start",
     },
     chipActive: {
       borderColor: theme.colors.buttonBackground,
       backgroundColor: theme.colors.badgeBackground,
     },
     chipText: {
-      fontSize: 12,
+      ...theme.typography.caption,
       color: theme.colors.textSecondary,
     },
     chipTextActive: {
       color: theme.colors.accent,
-    },
-    addBtn: {
-      width: 28,
-      height: 28,
-      borderRadius: 8,
-      backgroundColor: theme.colors.badgeBackground,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    addBtnSelected: {
-      backgroundColor: theme.colors.successBackground,
     },
     createOwnBtn: {
       flexDirection: "row",
@@ -245,7 +209,7 @@ const getStyles = (theme: Theme) =>
       padding: theme.spacing.sm,
     },
     createOwnText: {
-      fontSize: theme.fontSize.body,
+      ...theme.typography.body,
       color: theme.colors.textSecondary,
     },
   });

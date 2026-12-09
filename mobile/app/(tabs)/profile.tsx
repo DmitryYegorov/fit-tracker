@@ -38,22 +38,22 @@ const getStyles = (t: Theme) =>
       justifyContent: "space-between",
     },
     title: {
-      fontSize: t.fontSize.h1,
+      ...t.typography.h1,
       fontWeight: "600",
       color: t.colors.textPrimary,
     },
     logoutBtn: {
       backgroundColor: t.colors.inputBackground,
       borderWidth: 1,
-      borderColor: "#7f1d1d",
+      borderColor: t.colors.error, // Вместо хардкода #7f1d1d
       borderRadius: t.borderRadius.button,
       padding: t.spacing.sm,
       alignItems: "center",
       marginBottom: t.spacing.lg,
     },
     logoutText: {
-      color: "#f87171",
-      fontSize: t.fontSize.body,
+      ...t.typography.body,
+      color: t.colors.error, // Вместо хардкода #f87171
       fontWeight: "500",
     },
   });
