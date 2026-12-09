@@ -21,6 +21,7 @@ export const darkTheme = {
     lg: 16,
     xl: 24,
     xxl: 32,
+    xxxl: 48,
   },
   typography: {
     caption: { fontSize: 13, lineHeight: 18 },
@@ -35,6 +36,12 @@ export const darkTheme = {
     input: 10,
     button: 10,
     round: 999,
+  },
+  iconSize: {
+    sm: 16,
+    md: 20,
+    lg: 24,
+    xl: 32,
   },
 };
 

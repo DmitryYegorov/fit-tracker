@@ -25,10 +25,11 @@ export function useActivateProgram() {
 }
 
 export function useStartSession() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: workoutApi.startSession,
-    onError: (error) => {
-      console.error("Failed to start session", error);
+    onSuccess: (data) => {
+      queryClient.setQueryData(["workout", "session", data.sessionId], data);
     },
   });
 }
