@@ -1,4 +1,5 @@
 import { useAuthStore } from "@/app/store/authStore";
+import { queryClient } from "@/lib/queryClient";
 
 const BASE_URL = "http://localhost:5001/api/v1";
 
@@ -9,9 +10,7 @@ type RequestOptions = {
 
 export async function apiRequest<T>(
   endpoint: string,
-  options: RequestOptions = {
-    method: "GET",
-  },
+  options: RequestOptions = { method: "GET" },
 ): Promise<T> {
   const { method = "GET", body } = options;
 
@@ -33,12 +32,13 @@ export async function apiRequest<T>(
 
   if (res.status === 401) {
     await useAuthStore.getState().logout();
+    queryClient.clear();
     throw new Error("Session expired");
   }
 
   if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error ?? "something went wrong");
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error ?? `Request failed: ${res.status}`);
   }
 
   return res.json();

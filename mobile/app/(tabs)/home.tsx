@@ -9,12 +9,28 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useStartSession } from "@/hooks/useWorkout";
+import { router } from "expo-router";
 
 export default function HomeScreen() {
   const { theme } = useTheme();
   const styles = getStyles(theme);
 
   const { data: user } = useCurrentUser();
+
+  const startSession = useStartSession();
+
+  const handleStartWorkout = () => {
+    startSession.mutate(undefined, {
+      onSuccess: (data) => {
+        router.push(`/workout/${data.sessionId}`); // TODO
+      },
+      onError: (error) => {
+        console.error("Не удалось начать тренировку:", error);
+        router.push("/(tabs)/programs");
+      },
+    });
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -59,7 +75,10 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        <TouchableOpacity style={styles.startBtn}>
+        <TouchableOpacity
+          style={styles.startBtn}
+          onPress={() => handleStartWorkout()}
+        >
           <Text style={styles.startBtnText}>Начать тренировку</Text>
         </TouchableOpacity>
 
