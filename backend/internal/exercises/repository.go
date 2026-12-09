@@ -47,7 +47,7 @@ func (r *exercisesRepository) GetAllExercises(ctx context.Context) ([]Exercise, 
 	}
 	defer rows.Close()
 
-	var exercises []Exercise
+	exercises := []Exercise{}
 	for rows.Next() {
 		var exercise Exercise
 		if err := rows.Scan(&exercise.ID, &exercise.Name, &exercise.MuscleGroup, &exercise.Description, &exercise.Equipment, &exercise.CreatedBy); err != nil {
