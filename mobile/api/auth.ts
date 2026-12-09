@@ -21,19 +21,26 @@ export type LoginResponse = {
   token: string;
 };
 
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+};
+
 export const authApi = {
   register: async (data: RegisterInput): Promise<RegisterResponse> => {
-    const res = await apiRequest<RegisterResponse>("/auth/register", {
+    return apiRequest<RegisterResponse>("/auth/register", {
       method: "POST",
       body: data,
     });
-    return res;
   },
   login: async (data: LoginInput): Promise<LoginResponse> => {
-    const res = await apiRequest<LoginResponse>("/auth/login", {
+    return apiRequest<LoginResponse>("/auth/login", {
       method: "POST",
       body: data,
     });
-    return res;
+  },
+  me: async (): Promise<User> => {
+    return apiRequest<User>("/auth/me", { method: "GET" });
   },
 };

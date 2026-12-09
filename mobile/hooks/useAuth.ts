@@ -16,7 +16,7 @@ export function useRegister() {
 }
 
 export function useLogin() {
-  const setToken = useAuthStore((state) => state.setToken);
+  const setToken = useAuthStore((s) => s.setToken);
 
   return useMutation({
     mutationFn: (input: { email: string; password: string }) =>

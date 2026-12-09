@@ -1,9 +1,11 @@
 import { darkTheme } from "@/themes/theme";
 import { ThemeProvider } from "@/themes/theme-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { SplashScreen, Stack } from "expo-router";
 import { useAuthStore } from "./store/authStore";
 import { useEffect } from "react";
+
+SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,10 +19,15 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   const loadToken = useAuthStore((state) => state.loadToken);
+  const isHydrated = useAuthStore((state) => state.isHydrated);
 
   useEffect(() => {
     loadToken();
   }, [loadToken]);
+
+  useEffect(() => {
+    if (isHydrated) SplashScreen.hideAsync();
+  }, [isHydrated]);
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -1,13 +1,20 @@
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
 import { StyleSheet } from "react-native";
 
 import Feather from "@expo/vector-icons/Feather";
 import { Theme } from "@/themes/theme";
 import { useTheme } from "@/themes/theme-context";
+import { useAuthStore } from "@/app/store/authStore";
 
 export default function TabsLayout() {
+  const token = useAuthStore((s) => s.token);
+  const isHydrated = useAuthStore((s) => s.isHydrated);
+
   const { theme } = useTheme();
   const styles = getStyles(theme);
+
+  if (!isHydrated) return null;
+  if (!token) return <Redirect href="/login" />;
 
   return (
     <Tabs

@@ -1,31 +1,77 @@
 import { create } from "zustand";
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 
-const TOKEN_KAY = "auth_token";
+const TOKEN_KEY = "auth_token";
+
+const storage = {
+  async get(): Promise<string | null> {
+    if (Platform.OS === "web") {
+      return typeof localStorage !== "undefined"
+        ? localStorage.getItem(TOKEN_KEY)
+        : null;
+    }
+    try {
+      return await SecureStore.getItemAsync(TOKEN_KEY);
+    } catch (e) {
+      console.warn("SecureStore.getItemAsync failed", e);
+      return null;
+    }
+  },
+  async set(token: string): Promise<void> {
+    if (Platform.OS === "web") {
+      localStorage.setItem(TOKEN_KEY, token);
+      return;
+    }
+    await SecureStore.setItemAsync(TOKEN_KEY, token);
+  },
+  async remove(): Promise<void> {
+    if (Platform.OS === "web") {
+      localStorage.removeItem(TOKEN_KEY);
+      return;
+    }
+    await SecureStore.deleteItemAsync(TOKEN_KEY);
+  },
+};
 
 type AuthStore = {
   token: string | null;
-  setToken: (token: string | null) => void;
+  isHydrated: boolean;
+  setToken: (token: string | null) => Promise<void>;
   loadToken: () => Promise<void>;
   logout: () => Promise<void>;
 };
 
 export const useAuthStore = create<AuthStore>((set) => ({
   token: null,
-  setToken: (token) => {
+  isHydrated: false,
+
+  setToken: async (token) => {
     set({ token });
-    if (token) {
-      SecureStore.setItemAsync(TOKEN_KAY, token);
-    } else {
-      SecureStore.deleteItemAsync(TOKEN_KAY);
+    try {
+      if (token) await storage.set(token);
+      else await storage.remove();
+    } catch (e) {
+      console.warn("Failed to persist token", e);
     }
   },
+
   loadToken: async () => {
-    const token = await SecureStore.getItemAsync(TOKEN_KAY);
-    set({ token });
+    try {
+      const token = await storage.get();
+      set({ token, isHydrated: true });
+    } catch (e) {
+      console.warn("Failed to load token", e);
+      set({ token: null, isHydrated: true });
+    }
   },
+
   logout: async () => {
-    await SecureStore.deleteItemAsync(TOKEN_KAY);
+    try {
+      await storage.remove();
+    } catch (e) {
+      console.warn("Failed to remove token", e);
+    }
     set({ token: null });
   },
 }));

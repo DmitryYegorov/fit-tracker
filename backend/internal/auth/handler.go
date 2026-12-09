@@ -25,6 +25,10 @@ type LoginUserRequest struct {
 	Password string `json:"password" binding:"required"`
 }
 
+type LoginUserOutput struct {
+	Token string `json:"token"`
+}
+
 type Handler struct {
 	service *authService
 }
@@ -36,6 +40,10 @@ func NewHandler(svc *authService) *Handler {
 func (h *Handler) Register(r *gin.RouterGroup) {
 	r.POST("/register", h.RegisterUser)
 	r.POST("/login", h.LoginUser)
+
+	authorized := r.Group("")
+	authorized.Use(h.AuthMiddleware())
+	authorized.GET("/me", h.Me)
 }
 
 func (h *Handler) RegisterUser(ctx *gin.Context) {
@@ -77,7 +85,7 @@ func (h *Handler) LoginUser(ctx *gin.Context) {
 		return
 	}
 
-	user, err := h.service.LoginUser(ctx.Request.Context(), LoginUserInput{
+	token, err := h.service.LoginUser(ctx.Request.Context(), LoginUserInput{
 		Email:    req.Email,
 		Password: req.Password,
 	})
@@ -92,9 +100,32 @@ func (h *Handler) LoginUser(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, LoginUserOutput{
+		Token: token,
+	})
+}
+
+type MeResponse struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+func (h *Handler) Me(c *gin.Context) {
+	userID, ok := GetUserIDFromContext(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	user, appErr := h.service.GetUserByID(c.Request.Context(), userID)
+	if appErr != nil {
+		c.JSON(appErr.StatusCode, gin.H{"error": appErr.Message})
+		return
+	}
+
+	c.JSON(http.StatusOK, MeResponse{
 		ID:    user.ID,
 		Name:  user.Name,
 		Email: user.Email,
-		Token: user.Token,
 	})
 }

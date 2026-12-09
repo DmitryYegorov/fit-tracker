@@ -8,19 +8,21 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 export default function HomeScreen() {
   const { theme } = useTheme();
   const styles = getStyles(theme);
 
+  const { data: user } = useCurrentUser();
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Хедер */}
         <View style={styles.header}>
           <View>
             <Text style={styles.greeting}>Доброе утро 👋</Text>
-            <Text style={styles.name}>Алексей</Text>
+            <Text style={styles.name}>{user?.name}</Text>
           </View>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>АЛ</Text>

@@ -10,7 +10,6 @@ type authRepository struct {
 	db *sql.DB
 }
 
-// NewAuthRepository creates a new instance of authRepository
 func NewAuthRepository(db *sql.DB) *authRepository {
 	return &authRepository{db: db}
 }
@@ -45,6 +44,18 @@ func (r *authRepository) GetUserByEmail(ctx context.Context, email string) (*Use
 
 	var user User
 	err := row.Scan(&user.ID, &user.Name, &user.Password, &user.Email)
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (r *authRepository) GetUserByID(ctx context.Context, id string) (*User, error) {
+	query := "SELECT id, name, email, created_at FROM users WHERE id = $1"
+	row := r.db.QueryRowContext(ctx, query, id)
+
+	var user User
+	err := row.Scan(&user.ID, &user.Name, &user.Email, &user.CreatedAt)
 	if err != nil {
 		return nil, err
 	}

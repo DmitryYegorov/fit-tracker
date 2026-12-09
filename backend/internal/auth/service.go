@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fit-tracker/config"
 	handle_errors "fit-tracker/internal/errors"
@@ -34,14 +35,6 @@ type LoginUserInput struct {
 	Password string `json:"password"`
 }
 
-type LoginUserOutput struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
-	Token string `json:"token"`
-}
-
-// NewAuthService creates a new instance of authService
 func NewAuthService(repo *authRepository, authConfig *config.AuthConfig) *authService {
 	return &authService{repo: repo, authConfig: authConfig}
 }
@@ -82,29 +75,37 @@ func (s *authService) RegisterUser(ctx context.Context, in RegisterUserInput) (*
 	}, nil
 }
 
-func (s *authService) LoginUser(ctx context.Context, in LoginUserInput) (*LoginUserOutput, *handle_errors.AppError) {
+func (s *authService) LoginUser(ctx context.Context, in LoginUserInput) (string, *handle_errors.AppError) {
 	user, err := s.repo.GetUserByEmail(ctx, in.Email)
 	if err != nil {
-		return nil, handle_errors.Unauthorized("invalid credentials")
+		return "", handle_errors.Unauthorized("invalid credentials")
 	}
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(in.Password))
 	if err != nil {
-		return nil, handle_errors.Unauthorized("invalid credentials")
+		return "", handle_errors.Unauthorized("invalid credentials")
 	}
 
 	token, err := s.CreateJwtToken(user.ID, user.Type)
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to create JWT token", "err", err)
-		return nil, handle_errors.InternalServerError("failed to create token")
+		return "", handle_errors.InternalServerError("failed to create token")
 	}
 
-	return &LoginUserOutput{
-		ID:    user.ID,
-		Name:  user.Name,
-		Email: user.Email,
-		Token: token,
-	}, nil
+	return token, nil
+}
+
+func (s *authService) GetUserByID(ctx context.Context, userId string) (*User, *handle_errors.AppError) {
+	user, err := s.repo.GetUserByID(ctx, userId)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, handle_errors.NotFound("user not found")
+		}
+		slog.ErrorContext(ctx, "failed to get user by id", "err", err)
+		return nil, handle_errors.InternalServerError("failed to get user")
+	}
+
+	return user, nil
 }
 
 func (s *authService) CreateJwtToken(userID string, userType string) (string, error) {

@@ -31,6 +31,11 @@ export async function apiRequest<T>(
     body: body ? JSON.stringify(body) : undefined,
   });
 
+  if (res.status === 401) {
+    await useAuthStore.getState().logout();
+    throw new Error("Session expired");
+  }
+
   if (!res.ok) {
     const err = await res.json();
     throw new Error(err.error ?? "something went wrong");

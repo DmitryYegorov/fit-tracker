@@ -42,7 +42,7 @@ export default function ProgramsScreen() {
 
         {/* Активная */}
         <Text style={styles.sectionLabel}>Мои программы</Text>
-        {userPrograms.length > 0 ? (
+        {userPrograms?.length > 0 ? (
           userPrograms.map((up: any) => (
             <ProgramItemCard
               key={up.id}
