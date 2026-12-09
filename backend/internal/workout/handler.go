@@ -38,7 +38,6 @@ func (h *Handler) Register(r *gin.RouterGroup) {
 	}
 }
 
-// handleError проверяет, является ли ошибка AppError, и отдает правильный статус.
 func handleError(ctx *gin.Context, err error) {
 	var appErr *handle_errors.AppError
 	if errors.As(err, &appErr) {
@@ -89,7 +88,7 @@ func (h *Handler) StartSession(ctx *gin.Context) {
 
 	resp, err := h.service.StartSession(ctx.Request.Context(), userID)
 	if err != nil {
-		handleError(ctx, err) // <-- Теперь вернет 400, если нет программы
+		handleError(ctx, err)
 		return
 	}
 
