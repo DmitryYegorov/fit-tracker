@@ -8,20 +8,24 @@ import {
   Alert,
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/themes/theme-context";
 import { Theme } from "@/themes/theme";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Feather from "@expo/vector-icons/Feather";
 import { WorkoutExerciseCard } from "@/app/features/workout/components/workout-exercise-card";
-import { useAddSet, useFinishSession } from "@/hooks/useWorkout";
-import { StartSessionResponse, ExerciseInDay } from "@/api/workout";
+import {
+  useAddSet,
+  useDeleteSession,
+  useFinishSession,
+  useSessionDetails,
+} from "@/hooks/useWorkout";
 import { useRestTimer } from "@/hooks/useRestTimer";
-import { RestTimerOverlay } from "../features/workout/components/rest-timer-overlay";
+import { RestTimerOverlay } from "@/app/features/workout/components/rest-timer-overlay";
+import { ExerciseInDay } from "@/api/workout";
 
 type ExerciseInputs = Record<
   string,
-  { weight: string; reps: string; setNumber: number }
+  { weight: string; reps: string; setNumber: number; notes: string }
 >;
 
 export default function ActiveWorkoutScreen() {
@@ -29,35 +33,47 @@ export default function ActiveWorkoutScreen() {
   const { theme } = useTheme();
   const styles = getStyles(theme);
 
-  const queryClient = useQueryClient();
   const { mutate: finishSession, isPending: isFinishing } =
     useFinishSession(sessionId);
-
-  const sessionData = queryClient.getQueryData<StartSessionResponse>([
-    "workout",
-    "session",
-    sessionId,
-  ]);
+  const { mutate: addSet, isPending: isAddingSet } = useAddSet(sessionId);
+  const { isActive, remaining, startTimer, stopTimer } = useRestTimer();
+  const { data: sessionData, isLoading } = useSessionDetails(sessionId);
+  const { mutate: deleteSession, isPending: isDeleting } =
+    useDeleteSession(sessionId);
 
   const [inputs, setInputs] = useState<ExerciseInputs>({});
+
+  const hasAnySets = Object.values(inputs).some(
+    (input) => parseInt(input.reps) > 0,
+  );
 
   useEffect(() => {
     if (sessionData) {
       const initial: ExerciseInputs = {};
       sessionData.exercises.forEach((ex) => {
-        initial[ex.exerciseId] = { weight: "", reps: "", setNumber: 1 };
+        initial[ex.exerciseId] = {
+          weight: "",
+          reps: "",
+          setNumber: 1,
+          notes: "",
+        };
       });
       setInputs(initial);
     }
   }, [sessionData]);
 
-  const { mutate: addSet, isPending: isAddingSet } = useAddSet(sessionId);
-
-  const { isActive, remaining, startTimer, stopTimer } = useRestTimer();
+  if (!sessionData) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text style={styles.errorText}>
+          Сессия не найдена. Вернитесь на главную.
+        </Text>
+      </SafeAreaView>
+    );
+  }
 
   const handleAddSet = (exercise: ExerciseInDay) => {
     const input = inputs[exercise.exerciseId];
-
     if (!input || !input.reps) {
       Alert.alert("Ошибка", "Введите количество повторений");
       return;
@@ -69,6 +85,7 @@ export default function ActiveWorkoutScreen() {
       weight: input.weight ? parseFloat(input.weight) : null,
       reps: parseInt(input.reps, 10),
       restTimeSeconds: 60,
+      notes: input.notes,
     };
 
     addSet(payload, {
@@ -78,9 +95,9 @@ export default function ActiveWorkoutScreen() {
           [exercise.exerciseId]: {
             ...prev[exercise.exerciseId],
             setNumber: prev[exercise.exerciseId].setNumber + 1,
+            notes: "",
           },
         }));
-
         startTimer(60);
       },
       onError: (error) => {
@@ -88,6 +105,14 @@ export default function ActiveWorkoutScreen() {
       },
     });
   };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text style={styles.errorText}>Загрузка тренировки...</Text>
+      </SafeAreaView>
+    );
+  }
 
   if (!sessionData) {
     return (
@@ -102,11 +127,40 @@ export default function ActiveWorkoutScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
-          <Feather name="x" size={24} color={theme.colors.textSecondary} />
+        <TouchableOpacity
+          onPress={() => {
+            Alert.alert(
+              "Отменить тренировку?",
+              "Все введенные данные будут удалены.",
+              [
+                { text: "Нет", style: "cancel" },
+                {
+                  text: "Да, отменить",
+                  style: "destructive",
+                  onPress: () =>
+                    deleteSession(undefined, {
+                      onSuccess: () => router.replace("/(tabs)/home"),
+                      onError: (err) =>
+                        Alert.alert(
+                          "Ошибка",
+                          "Не удалось отменить тренировку: " + err.message,
+                        ),
+                    }),
+                },
+              ],
+            );
+          }}
+          style={styles.iconBtn}
+          disabled={isDeleting}
+        >
+          <Feather
+            name="x"
+            size={theme.iconSize.lg}
+            color={theme.colors.textSecondary}
+          />
         </TouchableOpacity>
         <Text style={styles.title}>Тренировка</Text>
-        <View style={{ width: 32 }} />
+        <View style={{ width: theme.spacing.xxxl }} />
       </View>
 
       <ScrollView
@@ -118,6 +172,7 @@ export default function ActiveWorkoutScreen() {
             weight: "",
             reps: "",
             setNumber: 1,
+            notes: "",
           };
           return (
             <WorkoutExerciseCard
@@ -126,6 +181,7 @@ export default function ActiveWorkoutScreen() {
               weight={input.weight}
               reps={input.reps}
               setNumber={input.setNumber}
+              notes={input.notes}
               isPending={isAddingSet}
               onChangeWeight={(val) =>
                 setInputs({
@@ -139,14 +195,31 @@ export default function ActiveWorkoutScreen() {
                   [ex.exerciseId]: { ...input, reps: val },
                 })
               }
+              onChangeNotes={(val) =>
+                setInputs({
+                  ...inputs,
+                  [ex.exerciseId]: { ...input, notes: val },
+                })
+              }
               onCompleteSet={() => handleAddSet(ex)}
             />
           );
         })}
 
         <TouchableOpacity
-          style={[styles.finishBtn, isFinishing && { opacity: 0.5 }]}
+          style={[
+            styles.finishBtn,
+            (!hasAnySets || isFinishing) && { opacity: 0.5 },
+          ]}
           onPress={() => {
+            if (!hasAnySets) {
+              Alert.alert(
+                "Ошибка",
+                "Вы не выполнили ни одного подхода. Завершать нечего.",
+              );
+              return;
+            }
+
             Alert.alert("Завершить тренировку?", "Вы уверены?", [
               { text: "Отмена", style: "cancel" },
               {
@@ -166,7 +239,7 @@ export default function ActiveWorkoutScreen() {
               },
             ]);
           }}
-          disabled={isFinishing}
+          disabled={!hasAnySets || isFinishing}
         >
           <Text style={styles.finishBtnText}>
             {isFinishing ? "Завершение..." : "Завершить тренировку"}
@@ -185,8 +258,13 @@ export default function ActiveWorkoutScreen() {
 
 const getStyles = (theme: Theme) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: theme.colors.background },
-    scrollContent: { paddingBottom: theme.spacing.xxl },
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    scrollContent: {
+      paddingBottom: theme.spacing.xxl,
+    },
     header: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -200,8 +278,8 @@ const getStyles = (theme: Theme) =>
       fontWeight: "600",
     },
     iconBtn: {
-      width: 32,
-      height: 32,
+      width: theme.spacing.xxxl,
+      height: theme.spacing.xxxl,
       borderRadius: theme.borderRadius.round,
       backgroundColor: theme.colors.inputBackground,
       alignItems: "center",
