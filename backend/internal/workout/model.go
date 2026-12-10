@@ -26,15 +26,16 @@ type ExerciseInDay struct {
 	SetsMax     *int    `json:"sets_max"`
 	RepsMin     int     `json:"reps_min"`
 	RepsMax     *int    `json:"reps_max"`
+	LastNotes   string  `json:"last_notes"`
 }
 
 type Session struct {
-	ID           string
-	UserID       string
-	ProgramID    *string
-	ProgramDayID *string
-	StartedAt    time.Time
-	FinishedAt   *time.Time
+	ID           string     `json:"id"`
+	UserID       string     `json:"user_id"`
+	ProgramID    *string    `json:"program_id"`
+	ProgramDayID *string    `json:"program_day_id"`
+	StartedAt    time.Time  `json:"started_at"`
+	FinishedAt   *time.Time `json:"finished_at"`
 }
 
 type Set struct {
@@ -46,6 +47,7 @@ type Set struct {
 	Reps            int
 	RestTimeSeconds int
 	CompletedAt     time.Time
+	Notes           string `json:"notes"`
 }
 
 type StartSessionResponse struct {
@@ -61,6 +63,7 @@ type AddSetRequest struct {
 	Weight          *float64 `json:"weight"`
 	Reps            int      `json:"reps" binding:"required"`
 	RestTimeSeconds int      `json:"rest_time_seconds"`
+	Notes           string   `json:"notes"`
 }
 
 type RecentSet struct {
@@ -68,6 +71,7 @@ type RecentSet struct {
 	SetsCount    int      `json:"sets_count"`
 	Reps         int      `json:"reps"`
 	Weight       *float64 `json:"weight"`
+	Notes        string   `json:"notes"`
 }
 
 type UserStats struct {
