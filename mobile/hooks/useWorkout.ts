@@ -54,3 +54,24 @@ export function useFinishSession(sessionId: string) {
     },
   });
 }
+
+export function useActiveSession() {
+  return useQuery({
+    queryKey: ["workout", "session", "active"],
+    queryFn: workoutApi.getActiveSession,
+  });
+}
+
+export function useRecentSets() {
+  return useQuery({
+    queryKey: ["workout", "recent"],
+    queryFn: workoutApi.getRecentSets,
+  });
+}
+
+export function useUserStats() {
+  return useQuery({
+    queryKey: ["workout", "stats"],
+    queryFn: workoutApi.getUserStats,
+  });
+}

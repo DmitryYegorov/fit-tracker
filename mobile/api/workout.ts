@@ -84,6 +84,41 @@ type RawWorkoutSet = {
   completed_at: string;
 };
 
+export type ActiveSession = {
+  id: string;
+  userId: string;
+  programId: string | null;
+  programDayId: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+};
+
+export type RecentSet = {
+  exerciseName: string;
+  setsCount: number;
+  reps: number;
+  weight: number | null;
+};
+
+export type UserStats = {
+  totalWorkouts: number;
+  streakDays: number;
+  totalVolume: number;
+};
+
+type RawUserStats = {
+  total_workouts: number;
+  streak_days: number;
+  total_volume: number;
+};
+
+type RawRecentSet = {
+  exercise_name: string;
+  sets_count: number;
+  reps: number;
+  weight: number | null;
+};
+
 const mapUserProgram = (raw: RawUserProgram): UserProgram => ({
   programId: raw.program_id,
   name: raw.name,
@@ -122,6 +157,13 @@ const mapWorkoutSet = (raw: RawWorkoutSet): WorkoutSet => ({
   reps: raw.reps,
   restTimeSeconds: raw.rest_time_seconds,
   completedAt: raw.completed_at,
+});
+
+const mapRecentSet = (raw: RawRecentSet): RecentSet => ({
+  exerciseName: raw.exercise_name,
+  setsCount: raw.sets_count,
+  reps: raw.reps,
+  weight: raw.weight,
 });
 
 export const workoutApi = {
@@ -170,5 +212,29 @@ export const workoutApi = {
     return apiRequest<void>(`/workout/sessions/${sessionId}/finish`, {
       method: "POST",
     });
+  },
+
+  getActiveSession: async (): Promise<ActiveSession | null> => {
+    return apiRequest<ActiveSession | null>("/workout/sessions/active", {
+      method: "GET",
+    });
+  },
+
+  getRecentSets: async (): Promise<RecentSet[]> => {
+    const raw = await apiRequest<RawRecentSet[]>("/workout/recent-sets", {
+      method: "GET",
+    });
+    return raw.map(mapRecentSet);
+  },
+
+  getUserStats: async (): Promise<UserStats> => {
+    const raw = await apiRequest<RawUserStats>("/workout/stats", {
+      method: "GET",
+    });
+    return {
+      totalWorkouts: raw.total_workouts,
+      streakDays: raw.streak_days,
+      totalVolume: raw.total_volume,
+    };
   },
 };

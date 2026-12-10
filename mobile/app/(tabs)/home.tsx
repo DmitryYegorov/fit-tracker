@@ -9,7 +9,13 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { useStartSession } from "@/hooks/useWorkout";
+import {
+  useStartSession,
+  useUserPrograms,
+  useActiveSession,
+  useRecentSets,
+  useUserStats,
+} from "@/hooks/useWorkout";
 import { router } from "expo-router";
 
 export default function HomeScreen() {
@@ -17,13 +23,30 @@ export default function HomeScreen() {
   const styles = getStyles(theme);
 
   const { data: user } = useCurrentUser();
+  const { data: programs = [] } = useUserPrograms();
+  const { data: activeSession } = useActiveSession();
+  const { data: recentSets = [] } = useRecentSets();
+  const { data: stats } = useUserStats();
 
   const startSession = useStartSession();
 
+  const activeProgram = programs.find((p) => p.isActive);
+  const isWorkoutInProgress = !!activeSession;
+
   const handleStartWorkout = () => {
+    if (isWorkoutInProgress) {
+      router.push(`/workout/${activeSession.id}`);
+      return;
+    }
+
+    if (!activeProgram) {
+      router.push("/(tabs)/programs");
+      return;
+    }
+
     startSession.mutate(undefined, {
       onSuccess: (data) => {
-        router.push(`/workout/${data.sessionId}`); // TODO
+        router.push(`/workout/${data.sessionId}`);
       },
       onError: (error) => {
         console.error("Не удалось начать тренировку:", error);
@@ -47,15 +70,17 @@ export default function HomeScreen() {
 
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
-            <Text style={styles.statVal}>12</Text>
+            <Text style={styles.statVal}>{stats?.totalWorkouts ?? 0}</Text>
             <Text style={styles.statLbl}>тренировок</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statVal}>3</Text>
+            <Text style={styles.statVal}>{stats?.streakDays ?? 0}</Text>
             <Text style={styles.statLbl}>серия, дней</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statVal}>8.4т</Text>
+            <Text style={styles.statVal}>
+              {stats ? `${(stats.totalVolume / 1000).toFixed(1)}т` : "0т"}
+            </Text>
             <Text style={styles.statLbl}>кг, объём</Text>
           </View>
         </View>
@@ -64,37 +89,84 @@ export default function HomeScreen() {
           <Text style={styles.sectionTitle}>Программа</Text>
           <Text style={styles.sectionLink}>Все →</Text>
         </View>
+
         <View style={styles.programCard}>
-          <View style={styles.programTag}>
-            <Text style={styles.programTagText}>Сила · 4 дня</Text>
-          </View>
-          <Text style={styles.programName}>PPL · Intermediate</Text>
-          <Text style={styles.programMeta}>День 3 из 4 · Ноги</Text>
-          <View style={styles.progressBg}>
-            <View style={styles.progressFill} />
-          </View>
+          {activeProgram ? (
+            <>
+              <View style={styles.programTag}>
+                <Text style={styles.programTagText}>
+                  Спринт {activeProgram.currentSprint} из{" "}
+                  {activeProgram.totalSprints}
+                </Text>
+              </View>
+              <Text style={styles.programName}>{activeProgram.name}</Text>
+              <Text style={styles.programMeta}>
+                День {activeProgram.currentDayNumber} из{" "}
+                {activeProgram.totalDays}
+              </Text>
+              <View style={styles.progressBg}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    {
+                      width: `${(activeProgram.currentDayNumber / activeProgram.totalDays) * 100}%`,
+                    },
+                  ]}
+                />
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={styles.programName}>Нет активной программы</Text>
+              <Text style={styles.programMeta}>
+                Зайдите во вкладку «Программы» и выберите программу
+              </Text>
+            </>
+          )}
         </View>
 
         <TouchableOpacity
-          style={styles.startBtn}
-          onPress={() => handleStartWorkout()}
+          style={[
+            styles.startBtn,
+            !activeProgram && !isWorkoutInProgress && { opacity: 0.5 },
+          ]}
+          onPress={handleStartWorkout}
+          disabled={startSession.isPending}
         >
-          <Text style={styles.startBtnText}>Начать тренировку</Text>
+          <Text style={styles.startBtnText}>
+            {startSession.isPending
+              ? "Загрузка..."
+              : isWorkoutInProgress
+                ? "Продолжить тренировку"
+                : activeProgram
+                  ? "Начать тренировку"
+                  : "Выбрать программу"}
+          </Text>
         </TouchableOpacity>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Последние</Text>
-          <Text style={styles.sectionLink}>Все →</Text>
-        </View>
         <View style={styles.lastList}>
-          <View style={styles.lastItem}>
-            <Text style={styles.lastExName}>Жим лёжа</Text>
-            <Text style={styles.lastExResult}>100 кг × 5</Text>
-          </View>
-          <View style={[styles.lastItem, { borderBottomWidth: 0 }]}>
-            <Text style={styles.lastExName}>Приседания</Text>
-            <Text style={styles.lastExResult}>120 кг × 4</Text>
-          </View>
+          {recentSets.length > 0 ? (
+            recentSets.map((set, index) => (
+              <View
+                key={`${set.exerciseName}-${index}`}
+                style={[
+                  styles.lastItem,
+                  index === recentSets.length - 1 && { borderBottomWidth: 0 },
+                ]}
+              >
+                <Text style={styles.lastExName}>{set.exerciseName}</Text>
+                <Text style={styles.lastExResult}>
+                  {set.weight
+                    ? `${set.setsCount} х ${set.reps} · ${set.weight} кг`
+                    : `${set.setsCount} х ${set.reps}`}
+                </Text>
+              </View>
+            ))
+          ) : (
+            <Text style={styles.lastExResult}>
+              Пока нет завершенных тренировок
+            </Text>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
