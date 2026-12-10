@@ -15,8 +15,10 @@ type Props = {
   weight: string;
   reps: string;
   setNumber: number;
+  notes: string;
   onChangeWeight: (val: string) => void;
   onChangeReps: (val: string) => void;
+  onChangeNotes: (val: string) => void;
   onCompleteSet: () => void;
   isPending: boolean;
 };
@@ -26,8 +28,10 @@ export function WorkoutExerciseCard({
   weight,
   reps,
   setNumber,
+  notes,
   onChangeWeight,
   onChangeReps,
+  onChangeNotes,
   onCompleteSet,
   isPending,
 }: Props) {
@@ -93,6 +97,22 @@ export function WorkoutExerciseCard({
           </TouchableOpacity>
         </View>
       </View>
+
+      <View style={styles.notesContainer}>
+        <TextInput
+          style={styles.notesInput}
+          placeholder="Как прошло? (необязательно)"
+          placeholderTextColor={theme.colors.textSecondary}
+          value={notes}
+          onChangeText={onChangeNotes}
+          multiline
+        />
+        {exercise.lastNotes ? (
+          <Text style={styles.lastNoteText}>
+            В прошлый раз: {exercise.lastNotes}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -147,6 +167,7 @@ const getStyles = (theme: Theme) =>
       flexDirection: "row",
       alignItems: "flex-end",
       gap: theme.spacing.sm,
+      marginBottom: theme.spacing.sm,
     },
     inputGroup: {
       flex: 1,
@@ -179,5 +200,23 @@ const getStyles = (theme: Theme) =>
     },
     doneBtnDisabled: {
       opacity: 0.5,
+    },
+    notesContainer: {
+      marginTop: theme.spacing.xs,
+    },
+    notesInput: {
+      backgroundColor: theme.colors.background,
+      borderRadius: theme.borderRadius.sm,
+      paddingHorizontal: theme.spacing.sm,
+      paddingVertical: theme.spacing.sm,
+      ...theme.typography.caption,
+      color: theme.colors.textPrimary,
+      minHeight: 40,
+    },
+    lastNoteText: {
+      ...theme.typography.caption,
+      color: theme.colors.accent,
+      marginTop: theme.spacing.xs,
+      fontStyle: "italic",
     },
   });
