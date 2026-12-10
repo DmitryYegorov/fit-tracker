@@ -18,6 +18,7 @@ export type ExerciseInDay = {
   setsMax: number | null;
   repsMin: number;
   repsMax: number | null;
+  lastNotes: string;
 };
 
 export type StartSessionResponse = {
@@ -33,6 +34,7 @@ export type AddSetPayload = {
   weight: number | null;
   reps: number;
   restTimeSeconds?: number;
+  notes?: string;
 };
 
 export type WorkoutSet = {
@@ -64,6 +66,7 @@ type RawExerciseInDay = {
   sets_max: number | null;
   reps_min: number;
   reps_max: number | null;
+  last_notes: string;
 };
 
 type RawStartSessionResponse = {
@@ -119,6 +122,15 @@ type RawRecentSet = {
   weight: number | null;
 };
 
+type RawActiveSession = {
+  id: string;
+  user_id: string;
+  program_id: string | null;
+  program_day_id: string | null;
+  started_at: string;
+  finished_at: string | null;
+};
+
 const mapUserProgram = (raw: RawUserProgram): UserProgram => ({
   programId: raw.program_id,
   name: raw.name,
@@ -137,6 +149,7 @@ const mapExerciseInDay = (raw: RawExerciseInDay): ExerciseInDay => ({
   setsMax: raw.sets_max,
   repsMin: raw.reps_min,
   repsMax: raw.reps_max,
+  lastNotes: raw.last_notes,
 });
 
 const mapStartSession = (
@@ -164,6 +177,15 @@ const mapRecentSet = (raw: RawRecentSet): RecentSet => ({
   setsCount: raw.sets_count,
   reps: raw.reps,
   weight: raw.weight,
+});
+
+const mapActiveSession = (raw: RawActiveSession): ActiveSession => ({
+  id: raw.id,
+  userId: raw.user_id,
+  programId: raw.program_id,
+  programDayId: raw.program_day_id,
+  startedAt: raw.started_at,
+  finishedAt: raw.finished_at,
 });
 
 export const workoutApi = {
@@ -202,6 +224,7 @@ export const workoutApi = {
           weight: payload.weight,
           reps: payload.reps,
           rest_time_seconds: payload.restTimeSeconds ?? 60,
+          notes: payload.notes ?? "",
         },
       },
     );
@@ -215,9 +238,13 @@ export const workoutApi = {
   },
 
   getActiveSession: async (): Promise<ActiveSession | null> => {
-    return apiRequest<ActiveSession | null>("/workout/sessions/active", {
-      method: "GET",
-    });
+    const raw = await apiRequest<RawActiveSession | null>(
+      "/workout/sessions/active",
+      {
+        method: "GET",
+      },
+    );
+    return raw ? mapActiveSession(raw) : null;
   },
 
   getRecentSets: async (): Promise<RecentSet[]> => {
@@ -236,5 +263,21 @@ export const workoutApi = {
       streakDays: raw.streak_days,
       totalVolume: raw.total_volume,
     };
+  },
+
+  getSessionDetails: async (
+    sessionId: string,
+  ): Promise<StartSessionResponse> => {
+    const raw = await apiRequest<RawStartSessionResponse>(
+      `/workout/sessions/${sessionId}`,
+      { method: "GET" },
+    );
+    return mapStartSession(raw);
+  },
+
+  deleteSession: async (sessionId: string): Promise<void> => {
+    return apiRequest<void>(`/workout/sessions/${sessionId}`, {
+      method: "DELETE",
+    });
   },
 };
