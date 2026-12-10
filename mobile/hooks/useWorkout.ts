@@ -4,6 +4,9 @@ import { workoutApi, AddSetPayload } from "@/api/workout";
 export const WORKOUT_KEYS = {
   programs: ["workout", "programs"] as const,
   session: (id: string) => ["workout", "session", id] as const,
+  activeSession: ["workout", "session", "active"] as const,
+  recentSets: ["workout", "recent"] as const,
+  stats: ["workout", "stats"] as const,
 };
 
 export function useUserPrograms() {
@@ -26,11 +29,21 @@ export function useActivateProgram() {
 
 export function useStartSession() {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: workoutApi.startSession,
     onSuccess: (data) => {
-      queryClient.setQueryData(["workout", "session", data.sessionId], data);
+      queryClient.setQueryData(WORKOUT_KEYS.session(data.sessionId), data);
+      queryClient.invalidateQueries({ queryKey: WORKOUT_KEYS.activeSession });
     },
+  });
+}
+
+export function useSessionDetails(sessionId: string) {
+  return useQuery({
+    queryKey: WORKOUT_KEYS.session(sessionId),
+    queryFn: () => workoutApi.getSessionDetails(sessionId),
+    enabled: !!sessionId,
   });
 }
 
@@ -48,6 +61,9 @@ export function useFinishSession(sessionId: string) {
     mutationFn: () => workoutApi.finishSession(sessionId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: WORKOUT_KEYS.programs });
+      queryClient.invalidateQueries({ queryKey: WORKOUT_KEYS.activeSession });
+      queryClient.invalidateQueries({ queryKey: WORKOUT_KEYS.recentSets });
+      queryClient.invalidateQueries({ queryKey: WORKOUT_KEYS.stats });
     },
     onError: (error) => {
       console.error("Failed to finish session", error);
@@ -57,21 +73,32 @@ export function useFinishSession(sessionId: string) {
 
 export function useActiveSession() {
   return useQuery({
-    queryKey: ["workout", "session", "active"],
+    queryKey: WORKOUT_KEYS.activeSession,
     queryFn: workoutApi.getActiveSession,
   });
 }
 
 export function useRecentSets() {
   return useQuery({
-    queryKey: ["workout", "recent"],
+    queryKey: WORKOUT_KEYS.recentSets,
     queryFn: workoutApi.getRecentSets,
   });
 }
 
 export function useUserStats() {
   return useQuery({
-    queryKey: ["workout", "stats"],
+    queryKey: WORKOUT_KEYS.stats,
     queryFn: workoutApi.getUserStats,
+  });
+}
+
+export function useDeleteSession(sessionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => workoutApi.deleteSession(sessionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: WORKOUT_KEYS.activeSession });
+      queryClient.invalidateQueries({ queryKey: WORKOUT_KEYS.programs });
+    },
   });
 }
