@@ -1,0 +1,1 @@
+ALTER TABLE public.workout_sets ADD COLUMN notes text NOT NULL DEFAULT '';
