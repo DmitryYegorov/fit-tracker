@@ -71,10 +71,8 @@ func main() {
 
 	apiV1 := r.Group("/api/v1")
 
-	// Публичные ручки v1 (без авторизации)
 	authHandler.Register(apiV1.Group("/auth"))
 
-	// Защищенные ручки v1 (с авторизацией)
 	protectedV1 := apiV1.Group("")
 	protectedV1.Use(authHandler.AuthMiddleware())
 

@@ -180,3 +180,83 @@ func (r *PostgresRepository) GetSessionByID(ctx context.Context, sessionID strin
 	}
 	return &s, nil
 }
+
+func (r *PostgresRepository) GetActiveSession(ctx context.Context, userID string) (*Session, error) {
+	query := `
+		SELECT id, user_id, program_id, program_day_id, started_at, finished_at 
+		FROM workout_sessions 
+		WHERE user_id = $1 AND finished_at IS NULL 
+		ORDER BY started_at DESC
+		LIMIT 1
+	`
+	var s Session
+	err := r.db.QueryRowContext(ctx, query, userID).Scan(
+		&s.ID, &s.UserID, &s.ProgramID, &s.ProgramDayID, &s.StartedAt, &s.FinishedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
+func (r *PostgresRepository) GetRecentSets(ctx context.Context, userID string, limit int) ([]RecentSet, error) {
+	query := `
+		WITH RecentExercises AS (
+			SELECT DISTINCT ON (ws.exercise_id, ws.weight) 
+				ws.exercise_id, ws.weight, ws.reps, ws.completed_at
+			FROM workout_sets ws
+			JOIN workout_sessions s ON s.id = ws.session_id
+			WHERE s.user_id = $1 AND s.finished_at IS NOT NULL
+			ORDER BY ws.exercise_id, ws.weight, ws.completed_at DESC
+		)
+		SELECT 
+			e.name, 
+			COUNT(ws.id) as sets_count,
+			re.reps,
+			re.weight
+		FROM RecentExercises re
+		JOIN exercises e ON e.id = re.exercise_id
+		JOIN workout_sets ws ON ws.exercise_id = re.exercise_id AND ws.weight = re.weight
+		JOIN workout_sessions s ON s.id = ws.session_id
+		WHERE s.user_id = $1 AND s.finished_at IS NOT NULL
+		GROUP BY e.name, re.reps, re.weight, re.completed_at
+		ORDER BY re.completed_at DESC
+		LIMIT $2
+	`
+	rows, err := r.db.QueryContext(ctx, query, userID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	sets := []RecentSet{}
+	for rows.Next() {
+		var s RecentSet
+		if err := rows.Scan(&s.ExerciseName, &s.SetsCount, &s.Reps, &s.Weight); err != nil {
+			return nil, err
+		}
+		sets = append(sets, s)
+	}
+	return sets, rows.Err()
+}
+
+func (r *PostgresRepository) GetUserStats(ctx context.Context, userID string) (*UserStats, error) {
+	var stats UserStats
+
+	query := `
+		SELECT 
+			COUNT(DISTINCT s.id) as total_workouts,
+			COALESCE(SUM(ws.weight * ws.reps), 0) as total_volume
+		FROM workout_sessions s
+		LEFT JOIN workout_sets ws ON ws.session_id = s.id
+		WHERE s.user_id = $1 AND s.finished_at IS NOT NULL
+	`
+	err := r.db.QueryRowContext(ctx, query, userID).Scan(&stats.TotalWorkouts, &stats.TotalVolume)
+	if err != nil {
+		return nil, err
+	}
+
+	stats.StreakDays = 0
+
+	return &stats, nil
+}

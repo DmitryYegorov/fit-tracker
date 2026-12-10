@@ -17,6 +17,9 @@ type ServiceInterface interface {
 	FinishSession(ctx context.Context, userID, sessionID string) error
 	GetUserPrograms(ctx context.Context, userID string) ([]UserProgram, error)
 	ActivateProgram(ctx context.Context, userID, programID string) error
+	GetActiveSession(ctx context.Context, userID string) (*Session, error)
+	GetRecentSets(ctx context.Context, userID string, limit int) ([]RecentSet, error)
+	GetUserStats(ctx context.Context, userID string) (*UserStats, error)
 }
 
 type Handler struct {
@@ -35,6 +38,9 @@ func (h *Handler) Register(r *gin.RouterGroup) {
 		workout.POST("/sessions/start", h.StartSession)
 		workout.POST("/sessions/:id/sets", h.AddSet)
 		workout.POST("/sessions/:id/finish", h.FinishSession)
+		workout.GET("/sessions/active", h.GetActiveSession)
+		workout.GET("/recent-sets", h.GetRecentSets)
+		workout.GET("/stats", h.GetUserStats)
 	}
 }
 
@@ -134,4 +140,57 @@ func (h *Handler) FinishSession(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{"status": "finished"})
+}
+
+func (h *Handler) GetActiveSession(ctx *gin.Context) {
+	userID, ok := auth.GetUserIDFromContext(ctx)
+	if !ok {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	session, err := h.service.GetActiveSession(ctx.Request.Context(), userID)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	if session == nil {
+		ctx.JSON(http.StatusOK, nil)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, session)
+}
+
+func (h *Handler) GetRecentSets(ctx *gin.Context) {
+	userID, ok := auth.GetUserIDFromContext(ctx)
+	if !ok {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	sets, err := h.service.GetRecentSets(ctx.Request.Context(), userID, 5)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, sets)
+}
+
+func (h *Handler) GetUserStats(ctx *gin.Context) {
+	userID, ok := auth.GetUserIDFromContext(ctx)
+	if !ok {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	stats, err := h.service.GetUserStats(ctx.Request.Context(), userID)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, stats)
 }

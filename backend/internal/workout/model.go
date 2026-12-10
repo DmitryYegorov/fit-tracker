@@ -3,13 +3,13 @@ package workout
 import "time"
 
 type UserProgram struct {
-	ProgramID        string
-	Name             string
-	IsActive         bool
-	TotalSprints     int
-	CurrentSprint    int
-	CurrentDayNumber int
-	TotalDays        int
+	ProgramID        string `json:"program_id"`
+	Name             string `json:"name"`
+	IsActive         bool   `json:"is_active"`
+	TotalSprints     int    `json:"total_sprints"`
+	CurrentSprint    int    `json:"current_sprint"`
+	CurrentDayNumber int    `json:"current_day_number"`
+	TotalDays        int    `json:"total_days"`
 }
 
 type ProgramDay struct {
@@ -61,4 +61,17 @@ type AddSetRequest struct {
 	Weight          *float64 `json:"weight"`
 	Reps            int      `json:"reps" binding:"required"`
 	RestTimeSeconds int      `json:"rest_time_seconds"`
+}
+
+type RecentSet struct {
+	ExerciseName string   `json:"exercise_name"`
+	SetsCount    int      `json:"sets_count"`
+	Reps         int      `json:"reps"`
+	Weight       *float64 `json:"weight"`
+}
+
+type UserStats struct {
+	TotalWorkouts int     `json:"total_workouts"`
+	StreakDays    int     `json:"streak_days"`
+	TotalVolume   float64 `json:"total_volume"`
 }

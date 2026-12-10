@@ -5,7 +5,7 @@ auth:
   jwt_secret: "your_jwt_secret_key"
 
 db:
-  db_host: "localhost"
+  db_host: "postgres"
   db_name: "fit-tracker"
   db_user: "postgres"
   db_password: "postgres"

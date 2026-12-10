@@ -11,6 +11,8 @@ type ProgramRepositoryInterface interface {
 	CreateProgram(ctx context.Context, input createProgramRecord) (*Program, error)
 	GetProgramDetailsById(ctx context.Context, programId string) (*Program, error)
 	GetUserPrograms(ctx context.Context, userId string) ([]Program, error)
+	AddUserProgram(ctx context.Context, userID, programID string, isActive bool) error
+	HasActiveProgram(ctx context.Context, userID string) (bool, error)
 }
 
 type programService struct {
@@ -68,7 +70,26 @@ func (s *programService) CreateProgram(ctx context.Context, in createProgramInpu
 		record.Days = append(record.Days, dayRecord)
 	}
 
-	return s.repo.CreateProgram(ctx, record)
+	program, err := s.repo.CreateProgram(ctx, record)
+	if err != nil {
+		slog.ErrorContext(ctx, "failed to create program", "err", err)
+		return nil, handle_errors.BadRequest("failed to create program: " + err.Error())
+	}
+
+	hasActive, err := s.repo.HasActiveProgram(ctx, in.CreatedBy)
+	if err != nil {
+		slog.ErrorContext(ctx, "failed to check active program", "err", err)
+		hasActive = false
+	}
+
+	shouldBeActive := !hasActive
+
+	if err := s.repo.AddUserProgram(ctx, in.CreatedBy, program.Id, shouldBeActive); err != nil {
+		slog.ErrorContext(ctx, "failed to assign program to user", "err", err, "program_id", program.Id)
+		return nil, handle_errors.BadRequest("failed to assign program to user: " + err.Error())
+	}
+
+	return program, nil
 }
 
 func (s *programService) GetProgramDetailsById(ctx context.Context, programId string) (*Program, error) {
@@ -87,8 +108,8 @@ func (s *programService) GetProgramDetailsById(ctx context.Context, programId st
 func (s *programService) GetUserPrograms(ctx context.Context, userId string) ([]Program, error) {
 	records, err := s.repo.GetUserPrograms(ctx, userId)
 	if err != nil {
-		slog.ErrorContext(ctx, "failed to get user programs: userId: %s: %w", userId, err)
-		return nil, handle_errors.InternalServerError(err.Error())
+		slog.ErrorContext(ctx, "failed to get user programs", "err", err, "user_id", userId)
+		return nil, handle_errors.InternalServerError("failed to get programs")
 	}
 
 	return records, nil

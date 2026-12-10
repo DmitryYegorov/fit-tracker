@@ -264,3 +264,23 @@ func (r *programsRepository) GetProgramDetailsById(ctx context.Context, programI
 	return program, nil
 
 }
+
+func (r *programsRepository) AddUserProgram(ctx context.Context, userID, programID string, isActive bool) error {
+	query := `
+		INSERT INTO user_programs (user_id, program_id, is_active, current_sprint, current_day_number)
+		VALUES ($1, $2, $3, 1, 1)
+		ON CONFLICT (user_id, program_id) DO NOTHING
+	`
+	_, err := r.db.ExecContext(ctx, query, userID, programID, isActive)
+	return err
+}
+
+func (r *programsRepository) HasActiveProgram(ctx context.Context, userID string) (bool, error) {
+	query := `SELECT EXISTS(SELECT 1 FROM user_programs WHERE user_id = $1 AND is_active = true)`
+	var exists bool
+	err := r.db.QueryRowContext(ctx, query, userID).Scan(&exists)
+	if err != nil {
+		return false, err
+	}
+	return exists, nil
+}

@@ -20,6 +20,9 @@ type Repository interface {
 	GetUserPrograms(ctx context.Context, userID string) ([]UserProgram, error)
 	ActivateUserProgram(ctx context.Context, userID, programID string) error
 	GetSessionByID(ctx context.Context, sessionID string) (*Session, error)
+	GetActiveSession(ctx context.Context, userID string) (*Session, error)
+	GetRecentSets(ctx context.Context, userID string, limit int) ([]RecentSet, error)
+	GetUserStats(ctx context.Context, userID string) (*UserStats, error)
 }
 
 type Service struct {
@@ -173,4 +176,34 @@ func (s *Service) ActivateProgram(ctx context.Context, userID, programID string)
 		return handle_errors.InternalServerError("failed to activate program")
 	}
 	return nil
+}
+
+func (s *Service) GetActiveSession(ctx context.Context, userID string) (*Session, error) {
+	session, err := s.repo.GetActiveSession(ctx, userID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		slog.ErrorContext(ctx, "failed to get active session", "err", err, "user_id", userID)
+		return nil, handle_errors.InternalServerError("failed to get active session")
+	}
+	return session, nil
+}
+
+func (s *Service) GetRecentSets(ctx context.Context, userID string, limit int) ([]RecentSet, error) {
+	sets, err := s.repo.GetRecentSets(ctx, userID, limit)
+	if err != nil {
+		slog.ErrorContext(ctx, "failed to get recent sets", "err", err, "user_id", userID)
+		return nil, handle_errors.InternalServerError("failed to get recent sets")
+	}
+	return sets, nil
+}
+
+func (s *Service) GetUserStats(ctx context.Context, userID string) (*UserStats, error) {
+	stats, err := s.repo.GetUserStats(ctx, userID)
+	if err != nil {
+		slog.ErrorContext(ctx, "failed to get user stats", "err", err, "user_id", userID)
+		return nil, handle_errors.InternalServerError("failed to get user stats")
+	}
+	return stats, nil
 }

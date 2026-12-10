@@ -1,0 +1,12 @@
+port: "5001"
+env: "development"
+
+auth:
+  jwt_secret: "your_jwt_secret_key"
+
+db:
+  db_host: "postgres"
+  db_name: "fit-tracker"
+  db_user: "postgres"
+  db_password: "postgres"
+  db_port: "5432"

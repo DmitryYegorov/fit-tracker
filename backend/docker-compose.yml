@@ -1,6 +1,8 @@
+version: '3.8'
+
 services:
   postgres:
-    image: postgres:latest
+    image: postgres:17
     container_name: postgres_container
     environment:
       POSTGRES_USER: "postgres"
@@ -8,3 +10,31 @@ services:
       POSTGRES_DB: "fit-tracker"
     ports:
       - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d fit-tracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: .
+    container_name: fit_tracker_backend
+    ports:
+      - "5001:5001"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: fit-tracker
+      PORT: 5001
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./config/local.yml:/app/config/local.yml
+
+volumes:
+  postgres_data:
