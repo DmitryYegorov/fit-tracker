@@ -20,6 +20,8 @@ type ServiceInterface interface {
 	GetActiveSession(ctx context.Context, userID string) (*Session, error)
 	GetRecentSets(ctx context.Context, userID string, limit int) ([]RecentSet, error)
 	GetUserStats(ctx context.Context, userID string) (*UserStats, error)
+	GetSessionDetails(ctx context.Context, userID, sessionID string) (*StartSessionResponse, error)
+	DeleteSession(ctx context.Context, userID, sessionID string) error
 }
 
 type Handler struct {
@@ -36,6 +38,9 @@ func (h *Handler) Register(r *gin.RouterGroup) {
 		workout.GET("/programs", h.GetUserPrograms)
 		workout.POST("/programs/:program_id/activate", h.ActivateProgram)
 		workout.POST("/sessions/start", h.StartSession)
+		workout.GET("/sessions/:id", h.GetSessionDetails)
+		workout.DELETE("/sessions/:id", h.DeleteSession)
+
 		workout.POST("/sessions/:id/sets", h.AddSet)
 		workout.POST("/sessions/:id/finish", h.FinishSession)
 		workout.GET("/sessions/active", h.GetActiveSession)
@@ -193,4 +198,33 @@ func (h *Handler) GetUserStats(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, stats)
+}
+
+func (h *Handler) GetSessionDetails(ctx *gin.Context) {
+	userID, ok := auth.GetUserIDFromContext(ctx)
+	if !ok {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	sessionID := ctx.Param("id")
+	resp, err := h.service.GetSessionDetails(ctx.Request.Context(), userID, sessionID)
+	if err != nil {
+		handleError(ctx, err)
+		return
+	}
+	ctx.JSON(http.StatusOK, resp)
+}
+
+func (h *Handler) DeleteSession(ctx *gin.Context) {
+	userID, ok := auth.GetUserIDFromContext(ctx)
+	if !ok {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	sessionID := ctx.Param("id")
+	if err := h.service.DeleteSession(ctx.Request.Context(), userID, sessionID); err != nil {
+		handleError(ctx, err)
+		return
+	}
+	ctx.JSON(http.StatusOK, gin.H{"status": "deleted"})
 }
