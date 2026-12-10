@@ -45,16 +45,27 @@ func (r *PostgresRepository) GetProgramDay(ctx context.Context, programID string
 	return &pd, nil
 }
 
-func (r *PostgresRepository) GetExercisesForDay(ctx context.Context, dayID string) ([]ExerciseInDay, error) {
+func (r *PostgresRepository) GetExercisesForDay(ctx context.Context, dayID string, userID string) ([]ExerciseInDay, error) {
 	query := `
-		SELECT e.id, e.name, e.muscle_group, 
-		       pde.sets_min, pde.sets_max, pde.reps_min, pde.reps_max
+		SELECT 
+			e.id, e.name, e.muscle_group, 
+			pde.sets_min, pde.sets_max, pde.reps_min, pde.reps_max,
+			COALESCE((
+				SELECT ws.notes 
+				FROM workout_sets ws
+				JOIN workout_sessions s ON s.id = ws.session_id
+				WHERE ws.exercise_id = e.id 
+				  AND ws.notes != '' 
+				  AND s.user_id = $2
+				ORDER BY ws.completed_at DESC 
+				LIMIT 1
+			), '') as last_note
 		FROM program_day_exercises pde
 		JOIN exercises e ON e.id = pde.exercise_id
 		WHERE pde.day_id = $1
 		ORDER BY pde.id
 	`
-	rows, err := r.db.QueryContext(ctx, query, dayID)
+	rows, err := r.db.QueryContext(ctx, query, dayID, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +74,16 @@ func (r *PostgresRepository) GetExercisesForDay(ctx context.Context, dayID strin
 	exercises := []ExerciseInDay{}
 	for rows.Next() {
 		var ex ExerciseInDay
-		if err := rows.Scan(&ex.ExerciseID, &ex.Name, &ex.MuscleGroup, &ex.SetsMin, &ex.SetsMax, &ex.RepsMin, &ex.RepsMax); err != nil {
+		if err := rows.Scan(
+			&ex.ExerciseID,
+			&ex.Name,
+			&ex.MuscleGroup,
+			&ex.SetsMin,
+			&ex.SetsMax,
+			&ex.RepsMin,
+			&ex.RepsMax,
+			&ex.LastNotes,
+		); err != nil {
 			return nil, err
 		}
 		exercises = append(exercises, ex)
@@ -89,12 +109,12 @@ func (r *PostgresRepository) CreateSession(ctx context.Context, userID, programI
 
 func (r *PostgresRepository) AddSet(ctx context.Context, set *Set) (*Set, error) {
 	query := `
-		INSERT INTO workout_sets (session_id, exercise_id, set_number, weight, reps, rest_time_seconds)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO workout_sets (session_id, exercise_id, set_number, weight, reps, rest_time_seconds, notes)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id, completed_at
 	`
 	err := r.db.QueryRowContext(ctx, query,
-		set.SessionID, set.ExerciseID, set.SetNumber, set.Weight, set.Reps, set.RestTimeSeconds,
+		set.SessionID, set.ExerciseID, set.SetNumber, set.Weight, set.Reps, set.RestTimeSeconds, set.Notes,
 	).Scan(&set.ID, &set.CompletedAt)
 	if err != nil {
 		return nil, err
@@ -259,4 +279,24 @@ func (r *PostgresRepository) GetUserStats(ctx context.Context, userID string) (*
 	stats.StreakDays = 0
 
 	return &stats, nil
+}
+
+func (r *PostgresRepository) DeleteSession(ctx context.Context, userID, sessionID string) error {
+	query := `DELETE FROM workout_sessions WHERE id = $1 AND user_id = $2`
+	res, err := r.db.ExecContext(ctx, query, sessionID, userID)
+	if err != nil {
+		return err
+	}
+	rows, _ := res.RowsAffected()
+	if rows == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func (r *PostgresRepository) CountSetsInSession(ctx context.Context, sessionID string) (int, error) {
+	query := `SELECT COUNT(*) FROM workout_sets WHERE session_id = $1`
+	var count int
+	err := r.db.QueryRowContext(ctx, query, sessionID).Scan(&count)
+	return count, err
 }
