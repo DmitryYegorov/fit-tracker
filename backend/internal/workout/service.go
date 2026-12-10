@@ -12,7 +12,7 @@ import (
 type Repository interface {
 	GetActiveUserProgram(ctx context.Context, userID string) (*UserProgram, error)
 	GetProgramDay(ctx context.Context, programID string, dayNumber int) (*ProgramDay, error)
-	GetExercisesForDay(ctx context.Context, dayID string) ([]ExerciseInDay, error)
+	GetExercisesForDay(ctx context.Context, dayID string, userID string) ([]ExerciseInDay, error)
 	CreateSession(ctx context.Context, userID, programID, programDayID string) (*Session, error)
 	AddSet(ctx context.Context, set *Set) (*Set, error)
 	FinishSession(ctx context.Context, sessionID string) error
@@ -23,6 +23,8 @@ type Repository interface {
 	GetActiveSession(ctx context.Context, userID string) (*Session, error)
 	GetRecentSets(ctx context.Context, userID string, limit int) ([]RecentSet, error)
 	GetUserStats(ctx context.Context, userID string) (*UserStats, error)
+	DeleteSession(ctx context.Context, userID, sessionID string) error
+	CountSetsInSession(ctx context.Context, sessionID string) (int, error)
 }
 
 type Service struct {
@@ -53,7 +55,7 @@ func (s *Service) StartSession(ctx context.Context, userID string) (*StartSessio
 		return nil, handle_errors.InternalServerError("failed to get program day")
 	}
 
-	exercises, err := s.repo.GetExercisesForDay(ctx, pd.ID)
+	exercises, err := s.repo.GetExercisesForDay(ctx, pd.ID, userID)
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to get exercises", "err", err, "day_id", pd.ID)
 		return nil, handle_errors.InternalServerError("failed to get exercises")
@@ -100,6 +102,7 @@ func (s *Service) AddSet(ctx context.Context, userID, sessionID string, req AddS
 		Weight:          req.Weight,
 		Reps:            req.Reps,
 		RestTimeSeconds: req.RestTimeSeconds,
+		Notes:           req.Notes,
 	}
 
 	result, err := s.repo.AddSet(ctx, set)
@@ -111,52 +114,58 @@ func (s *Service) AddSet(ctx context.Context, userID, sessionID string, req AddS
 }
 
 func (s *Service) FinishSession(ctx context.Context, userID, sessionID string) error {
+	slog.InfoContext(ctx, "starting FinishSession", "user_id", userID, "session_id", sessionID)
+
 	session, err := s.repo.GetSessionByID(ctx, sessionID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return handle_errors.NotFound("session not found")
 		}
-		slog.ErrorContext(ctx, "failed to get session", "err", err, "session_id", sessionID)
 		return handle_errors.InternalServerError("failed to get session")
 	}
 	if session.UserID != userID {
 		return handle_errors.Unauthorized("access denied")
 	}
 	if session.FinishedAt != nil {
+		slog.WarnContext(ctx, "session already finished", "session_id", sessionID)
 		return handle_errors.BadRequest("session already finished")
 	}
 
 	if err := s.repo.FinishSession(ctx, sessionID); err != nil {
-		slog.ErrorContext(ctx, "failed to finish session", "err", err, "session_id", sessionID)
+		slog.ErrorContext(ctx, "failed to mark session as finished", "err", err, "session_id", sessionID)
 		return handle_errors.InternalServerError("failed to finish session")
 	}
-
-	if session.ProgramID == nil || session.ProgramDayID == nil {
-		return nil
-	}
+	slog.InfoContext(ctx, "session marked as finished in DB", "session_id", sessionID)
 
 	up, err := s.repo.GetActiveUserProgram(ctx, userID)
 	if err != nil {
 		slog.WarnContext(ctx, "failed to get active program after finish, progress not updated", "err", err, "user_id", userID)
 		return nil
 	}
+	slog.InfoContext(ctx, "fetched active program", "program_id", up.ProgramID, "current_day", up.CurrentDayNumber, "total_days", up.TotalDays, "current_sprint", up.CurrentSprint, "total_sprints", up.TotalSprints)
 
 	nextDay := up.CurrentDayNumber + 1
 	nextSprint := up.CurrentSprint
 
 	if nextDay > up.TotalDays {
+		slog.InfoContext(ctx, "last day of sprint reached, moving to next sprint", "next_day_before_reset", nextDay, "total_days", up.TotalDays)
 		nextDay = 1
 		nextSprint++
 	}
 
 	if nextSprint > up.TotalSprints {
+		slog.InfoContext(ctx, "last sprint reached, capping progress", "next_sprint_before_cap", nextSprint, "total_sprints", up.TotalSprints)
 		nextSprint = up.TotalSprints
 		nextDay = up.TotalDays
 	}
 
+	slog.InfoContext(ctx, "calculated next progress", "next_day", nextDay, "next_sprint", nextSprint)
+
 	if err := s.repo.UpdateUserProgramProgress(ctx, userID, up.ProgramID, nextDay, nextSprint); err != nil {
 		slog.ErrorContext(ctx, "failed to update program progress", "err", err, "user_id", userID, "program_id", up.ProgramID)
+		return handle_errors.InternalServerError("failed to update progress")
 	}
+	slog.InfoContext(ctx, "program progress updated successfully", "user_id", userID, "program_id", up.ProgramID, "next_day", nextDay, "next_sprint", nextSprint)
 
 	return nil
 }
@@ -206,4 +215,46 @@ func (s *Service) GetUserStats(ctx context.Context, userID string) (*UserStats, 
 		return nil, handle_errors.InternalServerError("failed to get user stats")
 	}
 	return stats, nil
+}
+
+func (s *Service) GetSessionDetails(ctx context.Context, userID, sessionID string) (*StartSessionResponse, error) {
+	session, err := s.repo.GetSessionByID(ctx, sessionID)
+	if err != nil {
+		return nil, handle_errors.NotFound("session not found")
+	}
+	if session.UserID != userID {
+		return nil, handle_errors.Unauthorized("access denied")
+	}
+	if session.ProgramDayID == nil {
+		return nil, handle_errors.BadRequest("invalid session")
+	}
+	exercises, err := s.repo.GetExercisesForDay(ctx, *session.ProgramDayID, userID)
+	if err != nil {
+		return nil, handle_errors.InternalServerError("failed to get exercises")
+	}
+	return &StartSessionResponse{
+		SessionID:    session.ID,
+		ProgramDayID: *session.ProgramDayID,
+		DayNumber:    0,
+		Exercises:    exercises,
+	}, nil
+}
+
+func (s *Service) DeleteSession(ctx context.Context, userID, sessionID string) error {
+	var count int
+	count, err := s.repo.CountSetsInSession(ctx, sessionID)
+	if err != nil {
+		return handle_errors.InternalServerError("failed to check session")
+	}
+	if count > 0 {
+		return handle_errors.BadRequest("cannot cancel session with completed sets")
+	}
+
+	if err := s.repo.DeleteSession(ctx, userID, sessionID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return handle_errors.NotFound("session not found")
+		}
+		return handle_errors.InternalServerError("failed to delete session")
+	}
+	return nil
 }
