@@ -112,6 +112,19 @@ export function WorkoutExerciseCard({
         </View>
       )}
 
+      {exercise.completedSets && exercise.completedSets.length > 0 && (
+        <View style={styles.historyContainer}>
+          {exercise.completedSets.map((set) => (
+            <View key={set.setNumber} style={styles.historyRow}>
+              <Text style={styles.historyText}>{set.setNumber} подход</Text>
+              <Text style={styles.historyValue}>
+                {set.reps} повт. {set.weight ? `× ${set.weight} кг` : ""}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+
       <View style={styles.inputRow}>
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>Вес (кг)</Text>
@@ -301,5 +314,25 @@ const getStyles = (theme: Theme) =>
       color: theme.colors.accent,
       marginTop: theme.spacing.xs,
       fontStyle: "italic",
+    },
+    historyContainer: {
+      marginBottom: theme.spacing.md,
+      backgroundColor: theme.colors.background,
+      borderRadius: theme.borderRadius.sm,
+      padding: theme.spacing.sm,
+    },
+    historyRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingVertical: theme.spacing.xxs,
+    },
+    historyText: {
+      ...theme.typography.caption,
+      color: theme.colors.textSecondary,
+    },
+    historyValue: {
+      ...theme.typography.caption,
+      color: theme.colors.textPrimary,
+      fontWeight: "500",
     },
   });
