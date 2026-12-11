@@ -10,6 +10,12 @@ export type UserProgram = {
   totalDays: number;
 };
 
+export type SetDetails = {
+  setNumber: number;
+  weight: number | null;
+  reps: number;
+};
+
 export type ExerciseInDay = {
   exerciseId: string;
   name: string;
@@ -19,6 +25,7 @@ export type ExerciseInDay = {
   repsMin: number;
   repsMax: number | null;
   lastNotes: string;
+  completedSets: SetDetails[];
 };
 
 export type StartSessionResponse = {
@@ -58,6 +65,12 @@ type RawUserProgram = {
   total_days: number;
 };
 
+type RawSetDetails = {
+  set_number: number;
+  weight: number | null;
+  reps: number;
+};
+
 type RawExerciseInDay = {
   exercise_id: string;
   name: string;
@@ -67,6 +80,7 @@ type RawExerciseInDay = {
   reps_min: number;
   reps_max: number | null;
   last_notes: string;
+  completed_sets: RawSetDetails[] | null;
 };
 
 type RawStartSessionResponse = {
@@ -150,6 +164,11 @@ const mapExerciseInDay = (raw: RawExerciseInDay): ExerciseInDay => ({
   repsMin: raw.reps_min,
   repsMax: raw.reps_max,
   lastNotes: raw.last_notes,
+  completedSets: (raw.completed_sets || []).map((s) => ({
+    setNumber: s.set_number,
+    weight: s.weight,
+    reps: s.reps,
+  })),
 });
 
 const mapStartSession = (
