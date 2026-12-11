@@ -25,6 +25,7 @@ type Repository interface {
 	GetUserStats(ctx context.Context, userID string) (*UserStats, error)
 	DeleteSession(ctx context.Context, userID, sessionID string) error
 	CountSetsInSession(ctx context.Context, sessionID string) (int, error)
+	GetExercisePlanMaxSets(ctx context.Context, sessionID, exerciseID string, maxSets *int) error
 }
 
 type Service struct {
@@ -93,6 +94,11 @@ func (s *Service) AddSet(ctx context.Context, userID, sessionID string, req AddS
 	}
 	if session.FinishedAt != nil {
 		return nil, handle_errors.BadRequest("session already finished")
+	}
+	var maxSets int
+	err = s.repo.GetExercisePlanMaxSets(ctx, sessionID, req.ExerciseID, &maxSets)
+	if err == nil && maxSets > 0 && req.SetNumber > maxSets {
+		return nil, handle_errors.BadRequest("maximum sets limit reached")
 	}
 
 	set := &Set{
