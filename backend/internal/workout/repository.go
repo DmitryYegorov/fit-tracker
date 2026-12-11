@@ -300,3 +300,14 @@ func (r *PostgresRepository) CountSetsInSession(ctx context.Context, sessionID s
 	err := r.db.QueryRowContext(ctx, query, sessionID).Scan(&count)
 	return count, err
 }
+
+func (r *PostgresRepository) GetExercisePlanMaxSets(ctx context.Context, sessionID, exerciseID string, maxSets *int) error {
+	query := `
+		SELECT pde.sets_max
+		FROM workout_sessions ws
+		JOIN program_day_exercises pde ON pde.day_id = ws.program_day_id
+		WHERE ws.id = $1 AND pde.exercise_id = $2
+		LIMIT 1
+	`
+	return r.db.QueryRowContext(ctx, query, sessionID, exerciseID).Scan(maxSets)
+}
