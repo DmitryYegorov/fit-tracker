@@ -18,15 +18,22 @@ type ProgramDay struct {
 	DayNumber int
 }
 
+type SetDetails struct {
+	SetNumber int      `json:"set_number"`
+	Weight    *float64 `json:"weight"`
+	Reps      int      `json:"reps"`
+}
+
 type ExerciseInDay struct {
-	ExerciseID  string  `json:"exercise_id"`
-	Name        string  `json:"name"`
-	MuscleGroup *string `json:"muscle_group"`
-	SetsMin     int     `json:"sets_min"`
-	SetsMax     *int    `json:"sets_max"`
-	RepsMin     int     `json:"reps_min"`
-	RepsMax     *int    `json:"reps_max"`
-	LastNotes   string  `json:"last_notes"`
+	ExerciseID    string       `json:"exercise_id"`
+	Name          string       `json:"name"`
+	MuscleGroup   *string      `json:"muscle_group"`
+	SetsMin       int          `json:"sets_min"`
+	SetsMax       *int         `json:"sets_max"`
+	RepsMin       int          `json:"reps_min"`
+	RepsMax       *int         `json:"reps_max"`
+	LastNotes     string       `json:"last_notes"`
+	CompletedSets []SetDetails `json:"completed_sets"`
 }
 
 type Session struct {
