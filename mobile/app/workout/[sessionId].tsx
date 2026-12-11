@@ -15,9 +15,9 @@ import Feather from "@expo/vector-icons/Feather";
 import { WorkoutExerciseCard } from "@/app/features/workout/components/workout-exercise-card";
 import {
   useAddSet,
-  useDeleteSession,
   useFinishSession,
   useSessionDetails,
+  useDeleteSession,
 } from "@/hooks/useWorkout";
 import { useRestTimer } from "@/hooks/useRestTimer";
 import { RestTimerOverlay } from "@/app/features/workout/components/rest-timer-overlay";
@@ -36,16 +36,13 @@ export default function ActiveWorkoutScreen() {
   const { mutate: finishSession, isPending: isFinishing } =
     useFinishSession(sessionId);
   const { mutate: addSet, isPending: isAddingSet } = useAddSet(sessionId);
-  const { isActive, remaining, startTimer, stopTimer } = useRestTimer();
-  const { data: sessionData, isLoading } = useSessionDetails(sessionId);
   const { mutate: deleteSession, isPending: isDeleting } =
     useDeleteSession(sessionId);
+  const { isActive, remaining, startTimer, stopTimer } = useRestTimer();
+  const { data: sessionData, isLoading } = useSessionDetails(sessionId);
 
   const [inputs, setInputs] = useState<ExerciseInputs>({});
-
-  const hasAnySets = Object.values(inputs).some(
-    (input) => parseInt(input.reps) > 0,
-  );
+  const [activeExerciseId, setActiveExerciseId] = useState<string | null>(null);
 
   useEffect(() => {
     if (sessionData) {
@@ -61,16 +58,6 @@ export default function ActiveWorkoutScreen() {
       setInputs(initial);
     }
   }, [sessionData]);
-
-  if (!sessionData) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <Text style={styles.errorText}>
-          Сессия не найдена. Вернитесь на главную.
-        </Text>
-      </SafeAreaView>
-    );
-  }
 
   const handleAddSet = (exercise: ExerciseInDay) => {
     const input = inputs[exercise.exerciseId];
@@ -88,22 +75,52 @@ export default function ActiveWorkoutScreen() {
       notes: input.notes,
     };
 
+    const maxSets = exercise.setsMax;
+
     addSet(payload, {
       onSuccess: () => {
+        const isLastSet = maxSets !== null && input.setNumber >= maxSets;
+
         setInputs((prev) => ({
           ...prev,
           [exercise.exerciseId]: {
             ...prev[exercise.exerciseId],
-            setNumber: prev[exercise.exerciseId].setNumber + 1,
+            setNumber: isLastSet
+              ? prev[exercise.exerciseId].setNumber
+              : prev[exercise.exerciseId].setNumber + 1,
             notes: "",
           },
         }));
-        startTimer(60);
+
+        if (isLastSet) {
+          setActiveExerciseId(null);
+        } else {
+          startTimer(60);
+        }
       },
       onError: (error) => {
         Alert.alert("Ошибка", "Не удалось сохранить подход: " + error.message);
       },
     });
+  };
+
+  const handleCancel = () => {
+    Alert.alert("Отменить тренировку?", "Все введенные данные будут удалены.", [
+      { text: "Нет", style: "cancel" },
+      {
+        text: "Да, отменить",
+        style: "destructive",
+        onPress: () =>
+          deleteSession(undefined, {
+            onSuccess: () => router.replace("/(tabs)/home"),
+            onError: (err) =>
+              Alert.alert(
+                "Ошибка",
+                "Не удалось отменить тренировку: " + err.message,
+              ),
+          }),
+      },
+    ]);
   };
 
   if (isLoading) {
@@ -124,32 +141,13 @@ export default function ActiveWorkoutScreen() {
     );
   }
 
+  const hasAnySets = Object.values(inputs).some((input) => input.setNumber > 1);
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity
-          onPress={() => {
-            Alert.alert(
-              "Отменить тренировку?",
-              "Все введенные данные будут удалены.",
-              [
-                { text: "Нет", style: "cancel" },
-                {
-                  text: "Да, отменить",
-                  style: "destructive",
-                  onPress: () =>
-                    deleteSession(undefined, {
-                      onSuccess: () => router.replace("/(tabs)/home"),
-                      onError: (err) =>
-                        Alert.alert(
-                          "Ошибка",
-                          "Не удалось отменить тренировку: " + err.message,
-                        ),
-                    }),
-                },
-              ],
-            );
-          }}
+          onPress={handleCancel}
           style={styles.iconBtn}
           disabled={isDeleting}
         >
@@ -182,6 +180,12 @@ export default function ActiveWorkoutScreen() {
               reps={input.reps}
               setNumber={input.setNumber}
               notes={input.notes}
+              isExpanded={activeExerciseId === ex.exerciseId}
+              onExpand={() =>
+                setActiveExerciseId(
+                  activeExerciseId === ex.exerciseId ? null : ex.exerciseId,
+                )
+              }
               isPending={isAddingSet}
               onChangeWeight={(val) =>
                 setInputs({
@@ -219,22 +223,18 @@ export default function ActiveWorkoutScreen() {
               );
               return;
             }
-
             Alert.alert("Завершить тренировку?", "Вы уверены?", [
               { text: "Отмена", style: "cancel" },
               {
                 text: "Да",
                 onPress: () =>
                   finishSession(undefined, {
-                    onSuccess: () => {
-                      router.replace("/(tabs)/home");
-                    },
-                    onError: (err) => {
+                    onSuccess: () => router.replace("/(tabs)/home"),
+                    onError: (err) =>
                       Alert.alert(
                         "Ошибка",
                         "Не удалось завершить тренировку: " + err.message,
-                      );
-                    },
+                      ),
                   }),
               },
             ]);
