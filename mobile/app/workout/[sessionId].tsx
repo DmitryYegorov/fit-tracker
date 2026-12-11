@@ -46,16 +46,21 @@ export default function ActiveWorkoutScreen() {
 
   useEffect(() => {
     if (sessionData) {
-      const initial: ExerciseInputs = {};
-      sessionData.exercises.forEach((ex) => {
-        initial[ex.exerciseId] = {
-          weight: "",
-          reps: "",
-          setNumber: 1,
-          notes: "",
-        };
+      setInputs((prev) => {
+        const initial: ExerciseInputs = {};
+        sessionData.exercises.forEach((ex) => {
+          const existing = prev[ex.exerciseId];
+          const completedCount = ex.completedSets?.length ?? 0;
+
+          initial[ex.exerciseId] = {
+            weight: existing?.weight ?? "",
+            reps: existing?.reps ?? "",
+            setNumber: existing?.setNumber ?? completedCount + 1,
+            notes: existing?.notes ?? "",
+          };
+        });
+        return initial;
       });
-      setInputs(initial);
     }
   }, [sessionData]);
 
