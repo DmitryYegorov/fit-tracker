@@ -26,6 +26,7 @@ type Repository interface {
 	DeleteSession(ctx context.Context, userID, sessionID string) error
 	CountSetsInSession(ctx context.Context, sessionID string) (int, error)
 	GetExercisePlanMaxSets(ctx context.Context, sessionID, exerciseID string, maxSets *int) error
+	GetCompletedSetsForSession(ctx context.Context, sessionID string) (map[string][]SetDetails, error)
 }
 
 type Service struct {
@@ -238,6 +239,18 @@ func (s *Service) GetSessionDetails(ctx context.Context, userID, sessionID strin
 	if err != nil {
 		return nil, handle_errors.InternalServerError("failed to get exercises")
 	}
+
+	completedSetsMap, err := s.repo.GetCompletedSetsForSession(ctx, sessionID)
+	if err != nil {
+		slog.ErrorContext(ctx, "failed to get completed sets", "err", err)
+	}
+
+	for i := range exercises {
+		if sets, ok := completedSetsMap[exercises[i].ExerciseID]; ok {
+			exercises[i].CompletedSets = sets
+		}
+	}
+
 	return &StartSessionResponse{
 		SessionID:    session.ID,
 		ProgramDayID: *session.ProgramDayID,
