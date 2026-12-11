@@ -311,3 +311,28 @@ func (r *PostgresRepository) GetExercisePlanMaxSets(ctx context.Context, session
 	`
 	return r.db.QueryRowContext(ctx, query, sessionID, exerciseID).Scan(maxSets)
 }
+
+func (r *PostgresRepository) GetCompletedSetsForSession(ctx context.Context, sessionID string) (map[string][]SetDetails, error) {
+	query := `
+		SELECT exercise_id, set_number, weight, reps
+		FROM workout_sets
+		WHERE session_id = $1
+		ORDER BY set_number ASC
+	`
+	rows, err := r.db.QueryContext(ctx, query, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	result := make(map[string][]SetDetails)
+	for rows.Next() {
+		var exID string
+		var set SetDetails
+		if err := rows.Scan(&exID, &set.SetNumber, &set.Weight, &set.Reps); err != nil {
+			return nil, err
+		}
+		result[exID] = append(result[exID], set)
+	}
+	return result, rows.Err()
+}
