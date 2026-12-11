@@ -27,6 +27,7 @@ type Repository interface {
 	CountSetsInSession(ctx context.Context, sessionID string) (int, error)
 	GetExercisePlanMaxSets(ctx context.Context, sessionID, exerciseID string, maxSets *int) error
 	GetCompletedSetsForSession(ctx context.Context, sessionID string) (map[string][]SetDetails, error)
+	GetWorkoutHistory(ctx context.Context, userID string, limit int) ([]WorkoutHistoryItem, error)
 }
 
 type Service struct {
@@ -276,4 +277,13 @@ func (s *Service) DeleteSession(ctx context.Context, userID, sessionID string) e
 		return handle_errors.InternalServerError("failed to delete session")
 	}
 	return nil
+}
+
+func (s *Service) GetWorkoutHistory(ctx context.Context, userID string, limit int) ([]WorkoutHistoryItem, error) {
+	history, err := s.repo.GetWorkoutHistory(ctx, userID, limit)
+	if err != nil {
+		slog.ErrorContext(ctx, "failed to get workout history", "err", err, "user_id", userID)
+		return nil, handle_errors.InternalServerError("failed to get history")
+	}
+	return history, nil
 }

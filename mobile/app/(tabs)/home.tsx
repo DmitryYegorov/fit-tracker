@@ -17,6 +17,8 @@ import {
   useUserStats,
 } from "@/hooks/useWorkout";
 import { router } from "expo-router";
+import { format } from "date-fns";
+import { ru } from "date-fns/locale";
 
 export default function HomeScreen() {
   const { theme } = useTheme();
@@ -32,6 +34,16 @@ export default function HomeScreen() {
 
   const activeProgram = programs.find((p) => p.isActive);
   const isWorkoutInProgress = !!activeSession;
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return "Доброе утро";
+    if (hour >= 12 && hour < 18) return "Добрый день";
+    if (hour >= 18 && hour < 23) return "Добрый вечер";
+    return "Доброй ночи";
+  };
+
+  const today = format(new Date(), "d MMMM, EEEE", { locale: ru });
 
   const handleStartWorkout = () => {
     if (isWorkoutInProgress) {
@@ -60,7 +72,7 @@ export default function HomeScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Доброе утро 👋</Text>
+            <Text style={styles.greeting}>{getGreeting()} 👋</Text>
             <Text style={styles.name}>{user?.name}</Text>
           </View>
           <View style={styles.avatar}>

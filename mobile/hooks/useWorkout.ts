@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { workoutApi, AddSetPayload } from "@/api/workout";
+import { queryClient } from "@/lib/queryClient";
 
 export const WORKOUT_KEYS = {
   programs: ["workout", "programs"] as const,
@@ -51,6 +52,11 @@ export function useAddSet(sessionId: string) {
   return useMutation({
     mutationFn: (payload: AddSetPayload) =>
       workoutApi.addSet(sessionId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: WORKOUT_KEYS.session(sessionId),
+      });
+    },
   });
 }
 
@@ -100,5 +106,12 @@ export function useDeleteSession(sessionId: string) {
       queryClient.invalidateQueries({ queryKey: WORKOUT_KEYS.activeSession });
       queryClient.invalidateQueries({ queryKey: WORKOUT_KEYS.programs });
     },
+  });
+}
+
+export function useWorkoutHistory() {
+  return useQuery({
+    queryKey: ["workout", "history"],
+    queryFn: workoutApi.getHistory,
   });
 }

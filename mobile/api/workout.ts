@@ -145,6 +145,26 @@ type RawActiveSession = {
   finished_at: string | null;
 };
 
+export type WorkoutHistoryItem = {
+  sessionId: string;
+  programName: string;
+  startedAt: string;
+  finishedAt: string;
+  exercisesCount: number;
+  totalSets: number;
+  totalVolume: number;
+};
+
+type RawWorkoutHistoryItem = {
+  session_id: string;
+  program_name: string;
+  started_at: string;
+  finished_at: string;
+  exercises_count: number;
+  total_sets: number;
+  total_volume: number;
+};
+
 const mapUserProgram = (raw: RawUserProgram): UserProgram => ({
   programId: raw.program_id,
   name: raw.name,
@@ -205,6 +225,18 @@ const mapActiveSession = (raw: RawActiveSession): ActiveSession => ({
   programDayId: raw.program_day_id,
   startedAt: raw.started_at,
   finishedAt: raw.finished_at,
+});
+
+const mapWorkoutHistoryItem = (
+  raw: RawWorkoutHistoryItem,
+): WorkoutHistoryItem => ({
+  sessionId: raw.session_id,
+  programName: raw.program_name,
+  startedAt: raw.started_at,
+  finishedAt: raw.finished_at,
+  exercisesCount: raw.exercises_count,
+  totalSets: raw.total_sets,
+  totalVolume: raw.total_volume,
 });
 
 export const workoutApi = {
@@ -298,5 +330,12 @@ export const workoutApi = {
     return apiRequest<void>(`/workout/sessions/${sessionId}`, {
       method: "DELETE",
     });
+  },
+
+  getHistory: async (): Promise<WorkoutHistoryItem[]> => {
+    const raw = await apiRequest<RawWorkoutHistoryItem[]>("/workout/history", {
+      method: "GET",
+    });
+    return raw.map(mapWorkoutHistoryItem);
   },
 };

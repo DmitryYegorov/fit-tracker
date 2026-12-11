@@ -336,3 +336,41 @@ func (r *PostgresRepository) GetCompletedSetsForSession(ctx context.Context, ses
 	}
 	return result, rows.Err()
 }
+
+func (r *PostgresRepository) GetWorkoutHistory(ctx context.Context, userID string, limit int) ([]WorkoutHistoryItem, error) {
+	query := `
+		SELECT 
+			ws.id,
+			COALESCE(p.name, 'Свободная тренировка') as program_name,
+			ws.started_at,
+			ws.finished_at,
+			COUNT(DISTINCT wset.exercise_id) as exercises_count,
+			COUNT(wset.id) as total_sets,
+			COALESCE(SUM(wset.weight * wset.reps), 0) as total_volume
+		FROM workout_sessions ws
+		LEFT JOIN programs p ON p.id = ws.program_id
+		LEFT JOIN workout_sets wset ON wset.session_id = ws.id
+		WHERE ws.user_id = $1 AND ws.finished_at IS NOT NULL
+		GROUP BY ws.id, p.name, ws.started_at, ws.finished_at
+		ORDER BY ws.finished_at DESC
+		LIMIT $2
+	`
+	rows, err := r.db.QueryContext(ctx, query, userID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	history := []WorkoutHistoryItem{}
+	for rows.Next() {
+		var h WorkoutHistoryItem
+		if err := rows.Scan(
+			&h.SessionID, &h.ProgramName, &h.StartedAt, &h.FinishedAt,
+			&h.ExercisesCount, &h.TotalSets, &h.TotalVolume,
+		); err != nil {
+			return nil, err
+		}
+		history = append(history, h)
+	}
+	return history, rows.Err()
+}
