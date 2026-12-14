@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"fit-tracker/config"
+	"fit-tracker/internal/analytics"
 	"fit-tracker/internal/auth"
 	"fit-tracker/internal/exercises"
 	"fit-tracker/internal/migrator"
+	"fit-tracker/internal/outbox"
 	"fit-tracker/internal/programs"
 	"fit-tracker/internal/workout"
 	"fmt"
@@ -36,7 +38,6 @@ func main() {
 	}
 	defer db.Close()
 
-	// run migrations
 	if err := migrator.Run(db); err != nil {
 		slog.Error("cannot run migrator", slog.Any("err", err))
 		os.Exit(1)
@@ -57,6 +58,10 @@ func main() {
 	workoutRepo := workout.NewPostgresRepository(db)
 	workoutService := workout.NewService(workoutRepo)
 	workoutHandler := workout.NewHandler(workoutService)
+
+	analyticsRepo := analytics.NewRepository(db)
+	analyticsService := analytics.NewService(analyticsRepo)
+	analyticsHandler := analytics.NewHandler(analyticsService)
 
 	r := gin.Default()
 
@@ -79,6 +84,18 @@ func main() {
 	programsHandler.Register(protectedV1)
 	exercisesHandler.Register(protectedV1)
 	workoutHandler.Register(protectedV1)
+	analyticsHandler.Register(protectedV1)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	kafkaBroker := "kafka:9092"
+
+	outboxWorker := outbox.NewWorker(db, kafkaBroker)
+	go outboxWorker.Run(ctx)
+
+	analyticsConsumer := analytics.NewConsumer(analyticsService, kafkaBroker)
+	go analyticsConsumer.Run(ctx)
 
 	slog.Info("server starting", slog.String("addr", cfg.Port))
 

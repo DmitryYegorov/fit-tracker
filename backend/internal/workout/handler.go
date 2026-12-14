@@ -18,11 +18,8 @@ type ServiceInterface interface {
 	GetUserPrograms(ctx context.Context, userID string) ([]UserProgram, error)
 	ActivateProgram(ctx context.Context, userID, programID string) error
 	GetActiveSession(ctx context.Context, userID string) (*Session, error)
-	GetRecentSets(ctx context.Context, userID string, limit int) ([]RecentSet, error)
-	GetUserStats(ctx context.Context, userID string) (*UserStats, error)
 	GetSessionDetails(ctx context.Context, userID, sessionID string) (*StartSessionResponse, error)
 	DeleteSession(ctx context.Context, userID, sessionID string) error
-	GetWorkoutHistory(ctx context.Context, userID string, limit int) ([]WorkoutHistoryItem, error)
 }
 
 type Handler struct {
@@ -41,14 +38,9 @@ func (h *Handler) Register(r *gin.RouterGroup) {
 		workout.POST("/sessions/start", h.StartSession)
 		workout.GET("/sessions/:id", h.GetSessionDetails)
 		workout.DELETE("/sessions/:id", h.DeleteSession)
-
 		workout.POST("/sessions/:id/sets", h.AddSet)
 		workout.POST("/sessions/:id/finish", h.FinishSession)
 		workout.GET("/sessions/active", h.GetActiveSession)
-
-		workout.GET("/recent-sets", h.GetRecentSets)
-		workout.GET("/stats", h.GetUserStats)
-		workout.GET("/history", h.GetWorkoutHistory)
 	}
 }
 
@@ -171,38 +163,6 @@ func (h *Handler) GetActiveSession(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, session)
 }
 
-func (h *Handler) GetRecentSets(ctx *gin.Context) {
-	userID, ok := auth.GetUserIDFromContext(ctx)
-	if !ok {
-		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-		return
-	}
-
-	sets, err := h.service.GetRecentSets(ctx.Request.Context(), userID, 5)
-	if err != nil {
-		handleError(ctx, err)
-		return
-	}
-
-	ctx.JSON(http.StatusOK, sets)
-}
-
-func (h *Handler) GetUserStats(ctx *gin.Context) {
-	userID, ok := auth.GetUserIDFromContext(ctx)
-	if !ok {
-		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-		return
-	}
-
-	stats, err := h.service.GetUserStats(ctx.Request.Context(), userID)
-	if err != nil {
-		handleError(ctx, err)
-		return
-	}
-
-	ctx.JSON(http.StatusOK, stats)
-}
-
 func (h *Handler) GetSessionDetails(ctx *gin.Context) {
 	userID, ok := auth.GetUserIDFromContext(ctx)
 	if !ok {
@@ -230,19 +190,4 @@ func (h *Handler) DeleteSession(ctx *gin.Context) {
 		return
 	}
 	ctx.JSON(http.StatusOK, gin.H{"status": "deleted"})
-}
-
-func (h *Handler) GetWorkoutHistory(ctx *gin.Context) {
-	userID, ok := auth.GetUserIDFromContext(ctx)
-	if !ok {
-		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-		return
-	}
-
-	history, err := h.service.GetWorkoutHistory(ctx.Request.Context(), userID, 50)
-	if err != nil {
-		handleError(ctx, err)
-		return
-	}
-	ctx.JSON(http.StatusOK, history)
 }
